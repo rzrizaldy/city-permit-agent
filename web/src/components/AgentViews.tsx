@@ -1,33 +1,228 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Lock, Play, Presentation, ShieldCheck, X } from 'lucide-react'
-import { AGENTS, GATE_RULES, GRID_ROWS, TIERS, buildRun, seqSVG, systemSVG } from '../agents'
-import type { CaseState } from '../agents'
+import {
+  Bot,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  CircleDot,
+  Hand,
+  Lock,
+  OctagonX,
+  Play,
+  Presentation,
+  ShieldCheck,
+  TriangleAlert,
+  User,
+  X,
+} from 'lucide-react'
+import {
+  AGENTS,
+  AGENT_ORDER,
+  GATE_RULES,
+  GRID_ROWS,
+  TIERS,
+  agentStatus,
+  buildTickets,
+  ticketStatuses,
+} from '../agents'
+import type { AgentKey, AgentStatus, CaseState, Ticket, TicketStatus } from '../agents'
 
-function Legend() {
+const STATUS_LABEL: Record<AgentStatus, string> = {
+  working: 'Working',
+  needs: 'Needs you',
+  done: 'Done',
+  flagged: 'Done, flagged',
+  stopped: 'Stopped the run',
+  idle: 'Idle',
+}
+
+const COLUMNS: { key: TicketStatus; label: string }[] = [
+  { key: 'todo', label: 'To do' },
+  { key: 'working', label: 'Agent working' },
+  { key: 'needs', label: 'Needs technician' },
+  { key: 'done', label: 'Done' },
+]
+
+function Avatar({ agent, size = 'md' }: { agent: AgentKey; size?: 'sm' | 'md' }) {
+  const A = AGENTS[agent]
   return (
-    <div className="seq-legend">
-      <span>
-        <i className="lg agent" />
-        Agent (model)
-      </span>
-      <span>
-        <i className="lg harness" />
-        Harness code (no model)
-      </span>
-      <span>
-        <i className="lg person" />A person
-      </span>
-      <span>
-        <i className="lg bad" />
-        Something the gate will stop
-      </span>
+    <span className={`av av-${size}`} style={{ background: A.color }} aria-hidden="true">
+      {A.kind === 'person' ? <User size={size === 'sm' ? 11 : 15} /> : A.initials}
+    </span>
+  )
+}
+
+function StatusIcon({ s }: { s: AgentStatus }) {
+  const size = 13
+  if (s === 'working') return <span className="pulse-dot" />
+  if (s === 'needs') return <Hand size={size} />
+  if (s === 'stopped') return <OctagonX size={size} />
+  if (s === 'flagged') return <TriangleAlert size={size} />
+  if (s === 'done') return <CheckCircle2 size={size} />
+  return <CircleDot size={size} />
+}
+
+/** One box per agent, coloured by what it is doing right now. */
+function Squad({ tickets, st }: { tickets: Ticket[]; st: TicketStatus[] }) {
+  return (
+    <div className="squad" role="list" aria-label="Agent team status">
+      {AGENT_ORDER.map((k) => {
+        const A = AGENTS[k]
+        const { status, line } = agentStatus(k, tickets, st)
+        return (
+          <div className={`squad-card s-${status}`} role="listitem" key={k}>
+            <div className="sc-top">
+              <Avatar agent={k} />
+              <div className="sc-name">
+                <strong>{A.name}</strong>
+                <small>{A.sub}</small>
+              </div>
+            </div>
+            <span className={`sc-status s-${status}`}>
+              <StatusIcon s={status} />
+              {STATUS_LABEL[status]}
+            </span>
+            <p className={status === 'working' ? 'sc-line mono' : 'sc-line'}>{line}</p>
+          </div>
+        )
+      })}
+      <RunCard st={st} />
     </div>
   )
 }
 
-/** Agent run tab: the DEMO-0248 message sequence, with replay and a present mode. */
+/** Fills the last slot of the agent grid: how far the run has got. */
+function RunCard({ st }: { st: TicketStatus[] }) {
+  const n = (k: TicketStatus) => st.filter((s) => s === k).length
+  const done = n('done')
+  return (
+    <div className="squad-card run-card" role="listitem">
+      <div className="sc-name">
+        <strong>Run DEMO-0248</strong>
+        <small>
+          {done} of {st.length} tickets done
+        </small>
+      </div>
+      <div className="run-bar" aria-hidden="true">
+        {st.map((s, i) => (
+          <i key={i} className={`rb-${s}`} />
+        ))}
+      </div>
+      <div className="run-counts">
+        <span className="s-working">{n('working')} working</span>
+        <span className="s-needs">{n('needs')} needs you</span>
+      </div>
+    </div>
+  )
+}
+
+function TicketCard({ t, s }: { t: Ticket; s: TicketStatus }) {
+  const A = AGENTS[t.agent]
+  const line = s === 'done' ? t.result : s === 'working' ? t.doing : s === 'needs' ? 'Waiting on the technician' : ''
+  return (
+    <article className={`ticket tk-${s} tko-${t.outcome}`}>
+      <div className="tk-top">
+        <span className={`tk-type ty-${t.type}`} aria-hidden="true" />
+        <span className="tk-key">{t.key}</span>
+        {s === 'done' && t.outcome === 'stop' && <span className="tk-flag stop">Stopped</span>}
+        {s === 'done' && t.outcome === 'flag' && <span className="tk-flag warn">Flagged</span>}
+      </div>
+      <h4>{t.title}</h4>
+      {line && <p className={s === 'working' ? 'mono' : ''}>{line}</p>}
+      <div className="tk-foot">
+        <Avatar agent={t.agent} size="sm" />
+        <span>{A.name}</span>
+        {A.kind !== 'person' && <Bot size={13} className="tk-bot" aria-label="Agent" />}
+      </div>
+    </article>
+  )
+}
+
+function Board({ tickets, st }: { tickets: Ticket[]; st: TicketStatus[] }) {
+  return (
+    <div className="kanban">
+      {COLUMNS.map((c) => {
+        const items = tickets.map((t, i) => ({ t, s: st[i] })).filter((x) => x.s === c.key)
+        return (
+          <div className={`kb-col col-${c.key}`} key={c.key}>
+            <div className="kb-head">
+              <span>{c.label}</span>
+              <b>{items.length}</b>
+            </div>
+            <div className="kb-list">
+              {items.map(({ t, s }) => (
+                <TicketCard key={t.key} t={t} s={s} />
+              ))}
+              {!items.length && <div className="kb-empty">Nothing here</div>}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Running log of what each agent did, newest at the bottom. */
+function Feed({ tickets, st }: { tickets: Ticket[]; st: TicketStatus[] }) {
+  const end = useRef<HTMLDivElement>(null)
+  const shown = tickets.map((t, i) => ({ t, s: st[i] })).filter((x) => x.s !== 'todo')
+  useEffect(() => {
+    const el = end.current?.parentElement
+    if (el) el.scrollTop = el.scrollHeight
+  }, [shown.length, st])
+  return (
+    <aside className="feed" aria-label="Agent activity">
+      <div className="feed-head">
+        <span>Activity</span>
+        <span className="live">
+          <i />
+          Live
+        </span>
+      </div>
+      <div className="feed-list">
+        {shown.map(({ t, s }) => (
+          <div className={`fd-item fd-${s}`} key={t.key}>
+            <Avatar agent={t.agent} size="sm" />
+            <div>
+              <div className="fd-who">
+                <strong>{AGENTS[t.agent].name}</strong>
+                <span>{t.key}</span>
+              </div>
+              {s === 'needs' ? (
+                <p className="fd-wait">Waiting on the technician: {t.title.toLowerCase()}</p>
+              ) : (
+                (s === 'working' ? t.logs.slice(0, 1) : t.logs).map((l, i) => (
+                  <div className={`fd-log ${l.tone || ''}`} key={i}>
+                    {l.call && <code>{l.call}</code>}
+                    <span>{s === 'working' ? 'Running...' : l.text}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        ))}
+        <div ref={end} />
+      </div>
+    </aside>
+  )
+}
+
+function Legend() {
+  return (
+    <div className="board-legend">
+      {(['working', 'needs', 'done', 'flagged', 'stopped', 'idle'] as AgentStatus[]).map((s) => (
+        <span key={s} className={`sc-status s-${s}`}>
+          <StatusIcon s={s} />
+          {STATUS_LABEL[s]}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/** Agent run tab: a Jira-style board for DEMO-0248 with replay and a present mode. */
 export function AgentRun({
   state,
   presentOnLoad,
@@ -37,17 +232,16 @@ export function AgentRun({
   presentOnLoad?: boolean
   onPresentHandled?: () => void
 }) {
-  const steps = useMemo(() => buildRun(state), [state])
-  const [upto, setUpto] = useState(steps.length)
+  const { corrected, unreadableReviewed, requestDrafted } = state
+  const { tickets, done } = useMemo(
+    () => buildTickets({ corrected, unreadableReviewed, requestDrafted }),
+    [corrected, unreadableReviewed, requestDrafted],
+  )
+  const [step, setStep] = useState<number | null>(null)
   const [present, setPresent] = useState(false)
-  const [zoom, setZoom] = useState(1)
   const timer = useRef<number | null>(null)
-  const wrap = useRef<HTMLDivElement>(null)
-  const { W, html } = useMemo(() => seqSVG(steps, upto), [steps, upto])
-
-  useEffect(() => {
-    setUpto(steps.length)
-  }, [steps.length])
+  const st = useMemo(() => ticketStatuses(tickets, done, step), [tickets, done, step])
+  const last = done // the live view is one step past the last done ticket
 
   const stop = () => {
     if (timer.current) window.clearInterval(timer.current)
@@ -56,22 +250,23 @@ export function AgentRun({
   const replay = () => {
     stop()
     let i = 0
-    setUpto(0)
+    setStep(0)
     timer.current = window.setInterval(() => {
       i += 1
-      setUpto(i)
-      if (i >= steps.length) stop()
-    }, 900)
+      if (i >= last) {
+        setStep(null)
+        stop()
+      } else setStep(i)
+    }, 1500)
   }
   const startPresent = () => {
     stop()
-    setZoom(Math.max(1, Math.min(1.7, (window.innerWidth - 48) / W)))
-    setUpto(0)
+    setStep(0)
     setPresent(true)
   }
   const endPresent = () => {
     setPresent(false)
-    setUpto(steps.length)
+    setStep(null)
   }
   useEffect(() => {
     if (presentOnLoad) {
@@ -81,16 +276,26 @@ export function AgentRun({
     return stop
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [presentOnLoad])
+  useEffect(() => {
+    stop()
+    setStep(null)
+  }, [done])
 
+  const go = (d: number) =>
+    setStep((s) => {
+      const cur = s === null ? last : s
+      const next = Math.max(0, Math.min(last, cur + d))
+      return next >= last ? null : next
+    })
   useEffect(() => {
     if (!present) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault()
-        setUpto((n) => Math.min(steps.length, n + 1))
+        go(1)
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
-        setUpto((n) => Math.max(0, n - 1))
+        go(-1)
       } else if (e.key === 'Escape') endPresent()
     }
     window.addEventListener('keydown', onKey)
@@ -100,46 +305,55 @@ export function AgentRun({
       document.body.classList.remove('presenting')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [present, steps.length])
+  }, [present, last])
 
-  // In present mode, keep the newest message in view.
-  useEffect(() => {
-    if (!present || !wrap.current) return
-    const last = [...wrap.current.querySelectorAll(`.sq-msg[data-step="${upto - 1}"]`)].pop()
-    last?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-  }, [present, upto])
+  const pos = step === null ? last : step
+  const capTicket = tickets[pos]
+  const working = st.filter((s) => s === 'working').length
+  const needs = st.filter((s) => s === 'needs').length
+  const doneCount = st.filter((s) => s === 'done').length
 
-  const current = steps[upto - 1]
-  const diagram = (
-    <div className="seq-wrap" ref={wrap}>
-      <div
-        className="seq-inner"
-        style={{ width: W, zoom: present ? zoom : undefined }}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
-    </div>
+  const body = (
+    <>
+      <Squad tickets={tickets} st={st} />
+      <div className="board-body">
+        <Board tickets={tickets} st={st} />
+        <Feed tickets={tickets} st={st} />
+      </div>
+    </>
   )
 
   if (present)
     return (
-      <div className="present-overlay" role="dialog" aria-modal="true" aria-label="Agent run, present mode">
-        {diagram}
+      <div className="present-overlay" role="dialog" aria-modal="true" aria-label="Agent board, present mode">
+        <div className="present-head">
+          <div>
+            <span className="eyebrow">DEMO-0248 · 1842 Beechview Avenue · Residential deck</span>
+            <h2>Agent team board</h2>
+          </div>
+          <div className="run-summary">
+            <span className="s-working">{working} working</span>
+            <span className="s-needs">{needs} needs technician</span>
+            <span className="s-done">
+              {doneCount} of {tickets.length} done
+            </span>
+          </div>
+        </div>
+        <div className="present-body">{body}</div>
         <div className="caption-bar" aria-live="polite">
-          <button className="cap-btn" aria-label="Previous step" onClick={() => setUpto((n) => Math.max(0, n - 1))}>
+          <button className="cap-btn" aria-label="Previous step" onClick={() => go(-1)}>
             <ChevronLeft size={20} />
           </button>
           <div className="cap-body">
-            <b>{current ? `${upto}. ${current.title}` : 'Ready'}</b>
-            <p>
-              {current
-                ? current.narr
-                : 'DEMO-0248, 1842 Beechview Avenue: Residential deck. Press the right arrow to start.'}
-            </p>
+            <b>
+              {capTicket ? `${capTicket.key} · ${AGENTS[capTicket.agent].name}` : 'All done'}
+            </b>
+            <p>{capTicket ? capTicket.narr : 'Every ticket is done.'}</p>
           </div>
           <span className="cap-step">
-            {upto} / {steps.length}
+            {pos + 1} / {last + 1}
           </span>
-          <button className="cap-btn gold" aria-label="Next step" onClick={() => setUpto((n) => Math.min(steps.length, n + 1))}>
+          <button className="cap-btn gold" aria-label="Next step" onClick={() => go(1)}>
             <ChevronRight size={20} />
           </button>
           <button className="cap-exit" onClick={endPresent}>
@@ -151,21 +365,20 @@ export function AgentRun({
     )
 
   return (
-    <section className="card agent-run-card">
+    <section className="card agent-board">
       <div className="section-title">
         <div>
           <div className="eyebrow">Agent run · DEMO-0248</div>
-          <h2>How the agents handled this application</h2>
+          <h2>Agent team board</h2>
           <p>
-            Each arrow is a handoff or a tool call. The orchestrator and the policy gate are plain
-            code; the agents are models with a fixed tool list. The run follows this case as you
-            work it in Intake Review.
+            Each agent has its own box. The colour shows who is working, who is done and who is
+            waiting. The board follows this case as you work it in Intake Review.
           </p>
         </div>
         <div className="run-actions">
           <button className="secondary-button" onClick={replay}>
             <Play size={15} />
-            Replay
+            Replay run
           </button>
           <button className="primary-button" onClick={startPresent}>
             <Presentation size={15} />
@@ -173,7 +386,7 @@ export function AgentRun({
           </button>
         </div>
       </div>
-      {diagram}
+      {body}
       <Legend />
       <div className="source-warning">
         Fictional case. Model choices are the team&rsquo;s proposal, not a measured benchmark. No
@@ -213,119 +426,107 @@ export function TierGrid() {
   )
 }
 
-/** "How the agents work" page. */
+/** "How the agents work" page: the team as cards, the gate and the tiers. */
 export function AgentsPage({ onWatch }: { onWatch: (present: boolean) => void }) {
-  const svg = useMemo(() => systemSVG(), [])
   return (
     <>
       <div className="page-heading">
         <div className="eyebrow">PLI workspace · System</div>
         <h1>How the agents work</h1>
         <p>
-          A team of narrow agents, each with its own short tool list, run by an orchestrator inside
-          a harness. A fixed-rule gate decides when a technician must step in. No agent can approve
+          A team of narrow agents, each with its own short tool list. An orchestrator hands out the
+          work, a fixed-rule gate decides when a technician must step in, and no agent can approve
           or issue.
         </p>
       </div>
-      <section className="card agents-map">
-        <div className="sys-wrap" dangerouslySetInnerHTML={{ __html: svg }} />
-      </section>
-      <div className="agents-grid">
-        <section className="card agents-parts">
-          <div className="section-title">
-            <h2>Who does what</h2>
-          </div>
-          <div className="parts-table" role="table" aria-label="Agents, what they run on, and their tools">
-            <div className="parts-row parts-head" role="row">
-              <span role="columnheader">Part</span>
-              <span role="columnheader">Job</span>
-              <span role="columnheader">Tools</span>
-            </div>
-            {['orch', 'reader', 'sorter', 'checker', 'gate', 'drafter', 'staff'].map((k) => {
-              const A = AGENTS[k]
-              return (
-                <div className="parts-row" role="row" key={k}>
-                  <span role="cell">
-                    <strong>{A.name}</strong>
-                    <small className={`kind k-${A.kind}`}>{A.sub}</small>
-                  </span>
-                  <span role="cell">{A.job}</span>
-                  <span role="cell" className="mono">
-                    {(A.tools || []).map((t) => (
-                      <span key={t}>{t}</span>
-                    ))}
-                  </span>
+      <div className="roster">
+        {AGENT_ORDER.map((k) => {
+          const A = AGENTS[k]
+          return (
+            <section className={`card roster-card rk-${A.kind}`} key={k}>
+              <div className="sc-top">
+                <Avatar agent={k} />
+                <div className="sc-name">
+                  <strong>{A.name}</strong>
+                  <small>{A.sub}</small>
                 </div>
-              )
-            })}
-            <div className="parts-row blocked" role="row">
-              <span role="cell" className="mono">
-                <Lock size={14} />
-                approve_permit()
-              </span>
-              <span role="cell">Not given to any agent. Approving or issuing is always a person.</span>
-              <span role="cell" />
+                <span className={`kind k-${A.kind}`}>
+                  {A.kind === 'agent' ? 'Agent' : A.kind === 'person' ? 'Person' : 'Code'}
+                </span>
+              </div>
+              <p>{A.job}</p>
+              {A.tools.length > 0 && (
+                <div className="tool-list">
+                  {A.tools.map((t) => (
+                    <code key={t}>{t}</code>
+                  ))}
+                </div>
+              )}
+              {k === 'gate' && (
+                <ol className="gate-rules">
+                  {GATE_RULES.map((r, i) => (
+                    <li key={r}>
+                      <span>{i + 1}</span>
+                      {r}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          )
+        })}
+        <section className="card roster-card blocked">
+          <div className="sc-top">
+            <span className="av av-md lock">
+              <Lock size={15} />
+            </span>
+            <div className="sc-name">
+              <strong>approve_permit()</strong>
+              <small>Not given to any agent</small>
             </div>
+          </div>
+          <p>Approving or issuing is always a person. The harness has no tool for it.</p>
+          <div className="no-action">
+            <ShieldCheck size={14} />
+            Every agent call is logged.
           </div>
         </section>
-        <div className="agents-side">
-          <section className="card">
-            <div className="section-title">
-              <div>
-                <div className="eyebrow">Policy gate</div>
-                <h2>Agents continue alone only if all three pass</h2>
-              </div>
-            </div>
-            <ol className="gate-rules">
-              {GATE_RULES.map((r, i) => (
-                <li key={r}>
-                  <span>{i + 1}</span>
-                  {r}
-                </li>
-              ))}
-            </ol>
-            <div className="no-action">
-              <ShieldCheck size={14} />
-              Fixed rules, not a model, make this call.
-            </div>
-          </section>
-          <section className="card">
-            <div className="section-title">
-              <div>
-                <div className="eyebrow">Risk tiers</div>
-                <h2>Higher risk, more human review</h2>
-              </div>
-            </div>
-            <TierGrid />
-            <div className="tg-key">
-              <span>
-                <i className="c-agent" />
-                Agent
-              </span>
-              <span>
-                <i className="c-shared" />
-                Agent, then a person
-              </span>
-              <span>
-                <i className="c-person" />
-                Person only
-              </span>
-            </div>
-          </section>
-        </div>
       </div>
+      <section className="card tiers-card">
+        <div className="section-title">
+          <div>
+            <div className="eyebrow">Risk tiers</div>
+            <h2>Higher risk, more human review</h2>
+          </div>
+        </div>
+        <TierGrid />
+        <div className="tg-key">
+          <span>
+            <i className="c-agent" />
+            Agent
+          </span>
+          <span>
+            <i className="c-shared" />
+            Agent, then a person
+          </span>
+          <span>
+            <i className="c-person" />
+            Person only
+          </span>
+        </div>
+      </section>
       <section className="card watch-card">
         <div>
           <div className="eyebrow">See it on a case</div>
-          <h2>Watch DEMO-0248 go through</h2>
+          <h2>Watch DEMO-0248 on the agent board</h2>
           <p>
-            A Residential deck with a missing site-plan distance and an unreadable ledger scan. It
-            stops at the gate and goes to a technician.
+            A Residential deck with a missing site-plan distance and an unreadable ledger scan. The
+            agents stop at the gate and a technician takes over.
           </p>
         </div>
         <div className="run-actions">
           <button className="secondary-button" onClick={() => onWatch(false)}>
-            Open agent run
+            Open agent board
           </button>
           <button className="primary-button" onClick={() => onWatch(true)}>
             <Presentation size={15} />

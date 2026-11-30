@@ -199,7 +199,7 @@ export default function App() {
   const [stage, setStage] = useState(0)
   const startParams =
     typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search)
-  const [tab, setTab] = useState(startParams.get('present') === '1' ? 'Agent run' : 'Intake Review')
+  const [tab, setTab] = useState(startParams.get('present') === '1' ? 'Agent board' : 'Intake Review')
   const [view, setView] = useState(startParams.get('view') === 'agents' ? 'agents' : 'workspace')
   const [presentRequest, setPresentRequest] = useState(startParams.get('present') === '1')
   const [modal, setModal] = useState<'sources' | 'review' | 'help' | 'status' | null>(null)
@@ -362,7 +362,7 @@ export default function App() {
               onWatch={(present) => {
                 setView('workspace')
                 setStage(0)
-                setTab('Agent run')
+                setTab('Agent board')
                 setPresentRequest(present)
                 window.scrollTo(0, 0)
               }}
@@ -451,7 +451,7 @@ export default function App() {
             <div className="submit-workspace" hidden={stage !== 0}>
               <div className="tabs">
                 <div>
-                  {['Intake Review', 'Agent run', 'Documents', 'Submission history'].map((t) => (
+                  {['Intake Review', 'Agent board', 'Documents', 'Submission history'].map((t) => (
                     <button
                       key={t}
                       className={tab === t ? 'tab active' : 'tab'}
@@ -879,7 +879,7 @@ export default function App() {
                   </div>
                 </>
               )}
-              {tab === 'Agent run' && (
+              {tab === 'Agent board' && (
                 <AgentRun
                   state={{ corrected: submission === 'corrected', unreadableReviewed, requestDrafted }}
                   presentOnLoad={presentRequest}
