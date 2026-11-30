@@ -6,18 +6,21 @@ A clickable demo of how one permit application moves through the Permit Intake A
 
 ## What it shows
 
-- **The flow:** New application → Read → Sort → Check → a fixed-rule gate ("Sure and low risk?") → Draft and email the applicant, or `route_to_staff()` → Staff review. Everything from Read to Draft runs inside the harness.
-- **The models and tools at each step:** Claude Sonnet 5.5 reads, checks and drafts; Claude Haiku 5.5 sorts; the gate uses no model. Tools: `ocr_pdf()`, `zoning_lookup()`, `get_checklist()`, `search_code()`, `fill_template()`, `route_to_staff()`. There is no approve tool.
-- **Higher risk, more human review:** three fictional applications, one per tier (EZ Permit, Residential, Commercial). The risk grid on the right shows who does each job for each tier, and highlights the row for the current step.
-- **A run log** of every model call, tool call and rule check (timings are simulated).
+The look follows the Figma Make workspace (navy sidebar, DM Sans and Manrope, quiet cards, cream findings panel).
+
+- **Intake queue (home):** today's applications for staff, with the agent pre-check result, status and the next step. No diagrams on the home page.
+- **Case review:** agent recommendation (the policy gate's three rules), what needs attention, the checklist with cited rules and confidence, the drafted email, and "Your next steps" for staff. Who decides for that tier sits in the side rail.
+- **Agent run tab:** a sequence diagram of the multi-agent run for that application: OneStopPGH → Orchestrator → Reader (Claude Sonnet 5.5) → Sorter (Claude Haiku 5.5) → Checker (Claude Sonnet 5.5) → Policy gate (fixed rules) → Drafter (Claude Sonnet 5.5) or Intake staff. Every handoff and tool call is an arrow. Replay and Present buttons.
+- **How the agents work:** the system view (orchestrator, agents, gate, tools, harness), the agent roster, and the full "Higher risk, more human review" grid.
+- **Activity log** and **Documents** tabs, plus a demo **Requirements library**.
+
+Three fictional cases, one per tier: EZ-0131 fence (agents finish alone, a person issues), DEMO-0248 deck (unreadable scan, goes to staff), COM-0377 office fit-out (fire and structure go to an examiner).
 
 ## Presenting
 
-- **Run agent** plays the selected application until a person needs to act.
-- **Right arrow** or **Next step** moves one step. **Left arrow** goes back.
-- **1, 2, 3** switch between the EZ, Residential and Commercial cases. **R** resets.
-- **P** or **Present** opens a full-screen view with a caption bar for talking over each step. **Esc** leaves it.
-- Link straight to a case: `#case=ez`, `#case=res`, `#case=com`, and add `&present=1` to open in present mode.
+- Open a case, go to **Agent run**, press **Present**. Use the right and left arrow keys (or space) to step through the handoffs with captions. **Esc** leaves.
+- Staff buttons on the case page ("Mark done", "Ask the agent", "Approve and send") add steps to the run. **Reset demo** on the home page clears them.
+- Direct link: `#/case/DEMO-0248/run`, or add `?present=1` before the `#` to open straight into present mode.
 
 ## Honest limits
 

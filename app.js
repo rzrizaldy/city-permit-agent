@@ -1,553 +1,520 @@
-/* Permit Intake Agent: demo dashboard. Plain JavaScript, no build step. */
+/* Pittsburgh Permit Intake: demo workspace. Plain JavaScript, no build step. */
 ;(function () {
-  const TH = 0.85 // gate threshold for "sure"
+  const TH = 0.85 // the gate's "sure" threshold
   const NS = 'http://www.w3.org/2000/svg'
   const $ = (s, r = document) => r.querySelector(s)
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
-  const pct = (x) => Math.round(x * 100) + '%'
+  const byId = Object.fromEntries(CASES.map((c) => [c.id, c]))
 
-  /* ---------- icons (24px stroke icons) ---------- */
+  /* ---------------- icons ---------------- */
   const ICON = {
-    inbox: '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6l2-8Z"/>',
-    read: '<path d="M14 2H5v20h14V7l-5-5Z"/><path d="M14 2v5h5"/><circle cx="11" cy="14" r="3"/><path d="m13.2 16.2 2.3 2.3"/>',
-    sort: '<path d="M3 6h18M6 12h12M10 18h4"/>',
-    check: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>',
-    draft: '<path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/>',
-    send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/>',
-    person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
-    stamp: '<path d="M9 3h6v5l3 4H6l3-4V3Z"/><path d="M4 16h16v3H4z"/>',
-    play: '<path d="M7 4v16l13-8L7 4Z"/>',
-    pause: '<path d="M7 4h4v16H7zM14 4h4v16h-4z"/>',
-    next: '<path d="M5 4v16l10-8L5 4Z"/><path d="M19 4v16"/>',
-    prev: '<path d="M19 4v16L9 12l10-8Z"/><path d="M5 4v16"/>',
-    reset: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',
-    screen: '<rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8M12 17v4"/>',
-    lock: '<rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-    ok: '<path d="m5 12 4 4L19 6"/>',
+    folder: '<path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>',
+    book: '<path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1Z"/><path d="M12 5v15"/>',
+    agents: '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M12 11.5 6.5 16M12 11.5l5.5 4.5"/>',
+    chevron: '<path d="m9 5 7 7-7 7"/>',
+    arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
+    check: '<path d="m5 12 4 4L19 6"/>',
     x: '<path d="m6 6 12 12M6 18 18 6"/>',
-    queue: '<rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/>',
-    log: '<path d="M4 6h16M4 10h16M4 14h10M4 18h7"/>',
-    shield: '<path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6l9-4Z"/>',
-    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    file: '<path d="M14 2H5v20h14V7l-5-5Z"/><path d="M14 2v6h5M8 13h8m-8 4h6"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4m0 3v.5"/>',
+    shield: '<path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6l9-4Z"/><path d="m8 12 3 3 5-6"/>',
+    mail: '<path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/>',
+    person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    play: '<path d="M7 4v16l13-8L7 4Z"/>',
+    screen: '<rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8M12 17v4"/>',
+    alert: '<path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4m0 3v.5"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    reset: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',
+    ext: '<path d="M14 3h7v7m0-7L10 14M10 3H3v18h18v-7"/>',
   }
-  const icon = (n, size = 18) =>
-    `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`
+  const icon = (n, s = 18, cls = '') => `<svg class="ic ${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`
 
-  /* ---------- build the run for a case ---------- */
-  function gateRules(c) {
+  /* ---------------- state ---------------- */
+  const KEY = 'pgh-intake-demo-v2'
+  let done = {} // { caseId: { taskKey: timeString } }
+  try { done = JSON.parse(localStorage.getItem(KEY) || '{}') || {} } catch (e) { done = {} }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)) } catch (e) {} }
+  const isDone = (c, k) => !!(done[c.id] && done[c.id][k])
+  let clock = 0
+  const stamp = () => { const base = new Date(2026, 10, 30, 13, 30 + clock++); return base.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) }
+  function doTask(c, k) {
+    done[c.id] = done[c.id] || {}
+    done[c.id][k] = stamp()
+    save()
+    route()
+    toast(c.tasks.find((t) => t.key === k).done)
+  }
+  function resetDemo() { done = {}; save(); route(); toast('Demo reset') }
+
+  /* ---------------- derived case facts ---------------- */
+  function gate(c) {
     const T = TIERS[c.tier]
     const low = c.items.filter((i) => i.conf < TH)
-    return [
-      {
-        label: `Every checklist item read with confidence ${TH.toFixed(2)} or higher`,
-        pass: low.length === 0,
-        note: low.length ? `${low.map((i) => i.cite).join(', ')} below ${TH.toFixed(2)}` : 'All items',
-      },
-      {
-        label: 'No structure, fire or zoning item in the file',
-        pass: c.flags.length === 0,
-        note: c.flags.length ? c.flags.map((f) => f.kind).join(', ') : 'None found',
-      },
-      {
-        label: `${T.name} lets the agent email the applicant`,
-        pass: T.grid.email[0] === 'agent',
-        note: T.grid.email[1],
-      },
+    const rules = [
+      { label: `Every checklist item read with confidence ${TH.toFixed(2)} or higher`, pass: !low.length, note: low.length ? `${low.map((i) => i.cite).join(', ')} below ${TH.toFixed(2)}` : 'All items' },
+      { label: 'No structure, fire or zoning item in the file', pass: !c.flags.length, note: c.flags.length ? c.flags.map((f) => f.kind).join(', ') : 'None found' },
+      { label: `${T.name} lets the agent email the applicant`, pass: T.grid.email[0] === 'agent', note: T.grid.email[1] },
     ]
+    return { rules, yes: rules.every((r) => r.pass), fails: rules.filter((r) => !r.pass).length }
   }
+  function nextTask(c) { return c.tasks.find((t) => !isDone(c, t.key)) }
+  function status(c) {
+    const g = gate(c)
+    const n = nextTask(c)
+    if (!n) return g.yes ? { text: 'Issued', cls: 'ok', owner: 'Done' } : { text: 'Waiting on applicant', cls: 'muted', owner: c.tier === 'com' ? 'Applicant and examiner' : 'Applicant' }
+    if (g.yes) return { text: 'Emailed by agent, ready to issue', cls: 'ok', owner: 'Staff' }
+    if (c.tier === 'com') return { text: 'Examiner required', cls: 'warn', owner: 'Staff' }
+    return { text: 'Needs staff review', cls: 'warn', owner: 'Staff' }
+  }
+  const counts = (c) => ({
+    found: c.items.filter((i) => i.status === 'Found').length,
+    missing: c.items.filter((i) => i.status === 'Missing').length,
+    unread: c.items.filter((i) => i.status === 'Unreadable').length,
+  })
+  const pages = (c) => c.docs.reduce((a, d) => a + d.pages, 0)
 
-  function buildSeq(c) {
-    const T = TIERS[c.tier]
-    const pages = c.docs.reduce((a, d) => a + d.pages, 0)
-    const rules = gateRules(c)
-    const yes = rules.every((r) => r.pass)
-    const found = c.items.filter((i) => i.status === 'Found').length
-    const missing = c.items.filter((i) => i.status === 'Missing').length
-    const unsure = c.items.filter((i) => i.status === 'Not sure').length
-    const words = c.email.body.split(/\s+/).length
+  /* ---------------- the agent run as a message sequence ---------------- */
+  function runSteps(c) {
+    const g = gate(c)
+    const k = counts(c)
+    const low = c.docs.filter((d) => d.conf < TH)
     const S = []
-    S.push({
-      node: 'app', actor: 'system', title: 'New application',
-      narr: `${c.id} arrives from OneStopPGH with ${c.docs.length} files and ${pages} pages.`,
-      log: [{ who: 'OneStopPGH', kind: 'sys', call: `new_application("${c.id}")`, res: `${c.docs.length} files, ${pages} pages` }],
-    })
-    S.push({
-      node: 'read', actor: 'agent', title: 'Read',
-      narr: `Claude Sonnet 5.5 reads every PDF. ${c.docs.filter((d) => d.ocr).length ? 'Scanned pages go through the OCR tool first.' : 'No scanned pages, so no OCR call is needed.'}`,
-      log: [
-        ...c.docs.filter((d) => d.ocr).map((d) => ({ who: 'Tool', kind: 'tool', call: `ocr_pdf("${d.file}")`, res: `${d.pages} page, text confidence ${d.conf.toFixed(2)}` })),
-        { who: 'Sonnet 5.5', kind: 'model', call: `read_files(${c.docs.length})`, res: `${pages} pages read, output fits schema` },
-      ],
-    })
-    S.push({
-      node: 'sort', actor: 'agent', title: 'Sort',
-      narr: `Claude Haiku 5.5, a smaller and cheaper model, sorts the permit type. The zoning tool looks up the district on the City zoning map.`,
-      log: [
-        { who: 'Haiku 5.5', kind: 'model', call: 'classify_permit()', res: `${c.sort.type}, tier ${T.name}` },
-        { who: 'Tool', kind: 'tool', call: `zoning_lookup("${c.address}")`, res: `district ${c.sort.zoning}` },
-      ],
-    })
-    S.push({
-      node: 'check', actor: 'agent', title: 'Check',
-      narr: `Sonnet checks each item against the ${T.name} checklist. It can only cite rules it pulled from the versioned code library.`,
-      log: [
-        { who: 'Tool', kind: 'tool', call: `get_checklist("${c.checklist.split(',')[0]}")`, res: `${c.items.length} items` },
-        { who: 'Tool', kind: 'tool', call: `search_code(${c.items.map((i) => '"' + i.cite + '"').join(', ')})`, res: `${c.items.length} rules cited` },
-        { who: 'Sonnet 5.5', kind: 'model', call: 'check_items()', res: `${found} found, ${missing} missing, ${unsure} not sure` },
-        ...c.flags.map((f) => ({ who: 'Sonnet 5.5', kind: 'model', call: `flag("${f.kind}")`, res: f.text })),
-      ],
-    })
-    S.push({
-      node: 'gate', actor: 'harness', title: 'Sure and low risk?', rules, yes,
-      narr: yes
-        ? 'A fixed rule, not a model, decides. All three rules pass, so the agent may draft and send.'
-        : 'A fixed rule, not a model, decides. At least one rule fails, so the file goes to staff.',
-      log: [
-        ...rules.map((r) => ({ who: 'Harness', kind: 'rule', call: r.label, res: (r.pass ? 'pass' : 'fail') + ' · ' + r.note, pass: r.pass })),
-        { who: 'Harness', kind: 'rule', call: 'gate()', res: yes ? 'Yes: draft' : 'No: route to staff', pass: yes },
-      ],
-    })
-    const draftStep = (by) => ({
-      node: 'draft', actor: 'agent', title: 'Draft', by,
-      narr: by === 'staff'
-        ? 'Staff ask the agent for a draft. It fills an approved template, and a person reads it before anything goes out.'
-        : 'The agent drafts the email from an approved template. It cannot write free text outside the template.',
-      log: [{ who: 'Sonnet 5.5', kind: 'tool', call: `fill_template("${c.template}")`, res: `${words} words, fits schema` }],
-    })
-    if (yes) {
-      S.push(draftStep('agent'))
-      S.push({
-        node: 'send', actor: 'agent', title: 'Email to applicant',
-        narr: `${T.name} is routine, so the agent sends the email. That is the only job it does alone.`,
-        log: [{ who: 'Harness', kind: 'sys', call: 'send_email(template)', res: 'queued (demo: nothing is sent)' }],
-      })
-      S.push({
-        node: 'issue', actor: 'staff', human: true, title: 'Issue the permit', action: 'Issue the permit',
-        narr: 'Approving or issuing is always a person. Here a staff member issues the EZ Permit.',
-        log: [{ who: 'Staff', kind: 'staff', call: 'issue_permit()', res: 'issued by staff (demo)' }],
-      })
+    const step = (title, narr, msgs) => S.push({ title, narr, msgs })
+    step('Received', `${c.id} arrives from OneStopPGH with ${c.docs.length} files. The orchestrator opens a run and starts the log.`, [
+      { from: 'portal', to: 'orch', label: `new_application("${c.id}")`, note: `${c.docs.length} files, ${pages(c)} pages` },
+    ])
+    step('Read', `The orchestrator hands the files to the Reader agent (Claude Sonnet 5.5). Scanned pages go through OCR first.`, [
+      { from: 'orch', to: 'reader', label: `read(${c.docs.length} files)` },
+      ...c.docs.filter((d) => d.ocr).map((d) => ({ from: 'reader', to: 'reader', label: `ocr_pdf("${d.file}")`, note: `confidence ${d.conf.toFixed(2)}`, bad: d.conf < TH })),
+      { from: 'reader', to: 'orch', ret: true, label: `${pages(c)} pages read${low.length ? `, ${low.length} below ${TH.toFixed(2)}` : ''}`, bad: !!low.length },
+    ])
+    step('Sort', `The Sorter agent (Claude Haiku 5.5, smaller and cheaper) sorts the permit type and tier, and looks up zoning.`, [
+      { from: 'orch', to: 'sorter', label: 'classify()' },
+      { from: 'sorter', to: 'sorter', label: `zoning_lookup("${c.address}")`, note: c.sort.zoning },
+      { from: 'sorter', to: 'orch', ret: true, label: `${TIERS[c.tier].name}: ${c.sort.type.split(', ')[1]}` },
+    ])
+    step('Check', `The Checker agent (Claude Sonnet 5.5) checks each item against the ${TIERS[c.tier].name} checklist and cites the rule it used.`, [
+      { from: 'orch', to: 'checker', label: 'check(items)' },
+      { from: 'checker', to: 'checker', label: `get_checklist("${c.checklist}")`, note: `${c.items.length} items` },
+      { from: 'checker', to: 'checker', label: `search_code(${c.items.map((i) => i.cite).join(', ')})` },
+      { from: 'checker', to: 'orch', ret: true, label: `${k.found} found, ${k.missing} missing${k.unread ? `, ${k.unread} unreadable` : ''}${c.flags.length ? `; flags: ${c.flags.map((f) => f.kind).join(', ')}` : ''}`, bad: k.missing + k.unread + c.flags.length > 0 },
+    ])
+    step('Gate', g.yes ? 'A fixed rule, not a model, decides. All three rules pass, so the agents may finish alone.' : `A fixed rule, not a model, decides. ${g.fails} of 3 rules fail, so the file goes to staff.`, [
+      { from: 'orch', to: 'gate', label: 'evaluate(results)' },
+      { from: 'gate', to: 'orch', ret: true, label: g.yes ? 'Yes: continue' : `No: ${g.fails} of 3 rules fail`, bad: !g.yes },
+    ])
+    if (g.yes) {
+      step('Draft', 'The Drafter agent fills an approved template. It cannot write outside the template.', [
+        { from: 'orch', to: 'drafter', label: `fill_template("${c.template}")` },
+        { from: 'drafter', to: 'orch', ret: true, label: 'draft fits format' },
+      ])
+      step('Send', `${TIERS[c.tier].name} is routine, so the orchestrator sends the email. This is the only job done without a person.`, [
+        { from: 'orch', to: 'portal', label: 'send_email(draft)', note: 'demo: nothing is sent' },
+        { from: 'orch', to: 'staff', label: 'ready_to_issue()' },
+      ])
+      if (isDone(c, 'issue')) step('Issue', 'Approving or issuing is always a person.', [{ from: 'staff', to: 'staff', label: 'issue_permit()', note: done[c.id].issue, human: true }])
     } else {
-      const reasons = rules.filter((r) => !r.pass).map((r) => r.label + ': ' + r.note)
-      S.push({
-        node: 'staff', actor: 'harness', title: 'Staff review',
-        narr: `The harness calls route_to_staff() with the reasons attached. ${T.name} intake staff take over.`,
-        log: [{ who: 'Harness', kind: 'tool', call: `route_to_staff("${T.name} intake")`, res: reasons.length + ' reasons attached' }],
-      })
-      if (c.tier === 'res') {
-        S.push({
-          node: 'staff', actor: 'staff', human: true, title: 'Review the ledger scan', action: 'Review the ledger scan',
-          narr: 'A person opens the unreadable scan. The agent did not guess what it says. Staff decide to ask for a new copy and flag it to the examiner.',
-          log: [{ who: 'Staff', kind: 'staff', call: 'review("Ledger_detail_scan.pdf")', res: 'unreadable, ask for a new copy; flag to examiner' }],
-        })
-      } else {
-        S.push({
-          node: 'staff', actor: 'staff', human: true, title: 'Confirm the checklist', action: 'Confirm the checklist',
-          narr: 'For commercial work, a person confirms what the agent found before anything else happens.',
-          log: [{ who: 'Staff', kind: 'staff', call: 'confirm_checklist()', res: 'C-05 missing, confirmed' }],
-        })
-        S.push({
-          node: 'staff', actor: 'staff', human: true, title: 'Send to an examiner', action: 'Send fire and structure to an examiner',
-          narr: 'Structure and fire are examiner only. The agent never reviews them.',
-          log: [{ who: 'Staff', kind: 'staff', call: 'assign_examiner("Fire", "Structure")', res: 'assigned' }],
-        })
-      }
-      S.push(draftStep('staff'))
-      S.push({
-        node: 'send', actor: 'staff', human: true, title: 'Approve and send', action: 'Approve and send the email',
-        narr: 'Staff approve first. The email goes out only after a person presses approve.',
-        log: [{ who: 'Staff', kind: 'staff', call: 'approve_draft()', res: 'sent to applicant (demo: nothing is sent)' }],
-      })
+      step('Route', 'The orchestrator calls route_to_staff() with the reasons attached. A person takes over.', [
+        { from: 'orch', to: 'staff', label: 'route_to_staff(reasons)', note: g.rules.filter((r) => !r.pass).map((r) => r.note).join('; ') },
+      ])
+      const human = []
+      if (isDone(c, 'review')) human.push({ from: 'staff', to: 'staff', label: 'review("Ledger_detail_scan.pdf")', note: 'unreadable: ask for a new copy', human: true })
+      if (isDone(c, 'confirm')) human.push({ from: 'staff', to: 'staff', label: 'confirm_checklist()', note: done[c.id].confirm, human: true })
+      if (isDone(c, 'examiner')) human.push({ from: 'staff', to: 'staff', label: 'assign_examiner("Fire", "Structure")', human: true })
+      if (human.length) step('Staff review', 'A person reviews what the gate stopped. The agents wait.', human)
+      if (isDone(c, 'draft')) step('Draft', 'Staff ask for a correction request. The Drafter agent fills an approved template, and the draft goes back to staff.', [
+        { from: 'staff', to: 'orch', label: 'request_draft()', human: true },
+        { from: 'orch', to: 'drafter', label: `fill_template("${c.template}")` },
+        { from: 'drafter', to: 'orch', ret: true, label: 'draft fits format' },
+        { from: 'orch', to: 'staff', label: 'draft for approval' },
+      ])
+      if (isDone(c, 'send')) step('Send', 'Staff approve first. Only then does the email go out.', [
+        { from: 'staff', to: 'orch', label: 'approve(draft)', human: true },
+        { from: 'orch', to: 'portal', label: 'send_email(draft)', note: 'demo: nothing is sent' },
+      ])
     }
-    // simulated timestamps
+    const n = nextTask(c)
+    if (n) S.push({ title: 'Waiting', narr: `Next, staff: ${n.label.toLowerCase()}.`, msgs: [{ from: 'staff', to: 'staff', label: n.label, pending: true }] })
+    // simulated timing for the log
     let t = 0
-    S.forEach((s) => s.log.forEach((l) => { t += s.human ? 4.0 : l.kind === 'model' ? 2.1 : 0.6; l.t = t }))
+    S.forEach((s) => s.msgs.forEach((m) => { t += m.human || m.pending ? 0 : m.ret ? 2.4 : 0.5; m.t = t }))
     return S
   }
 
-  /* ---------- state ---------- */
-  const SEQ = Object.fromEntries(CASES.map((c) => [c.id, buildSeq(c)]))
-  const state = { ci: 1, prog: Object.fromEntries(CASES.map((c) => [c.id, 0])), playing: false, inspect: null, present: false }
-  try {
-    const h = new URLSearchParams(location.hash.slice(1))
-    const k = { ez: 0, res: 1, com: 2 }[h.get('case')]
-    if (k !== undefined) state.ci = k
-    if (h.get('present') === '1') state.present = true
-  } catch (e) {}
-  const cur = () => CASES[state.ci]
-  const seq = () => SEQ[cur().id]
-  const pos = () => state.prog[cur().id] // number of steps done
-  let timer = null
-
-  function caseStatus(c) {
-    const S = SEQ[c.id]
-    const p = state.prog[c.id]
-    if (p === 0) return { text: 'Not run yet', cls: 'idle' }
-    const gate = S.find((s) => s.node === 'gate')
-    const done = S.slice(0, p)
-    if (p === S.length) return gate.yes ? { text: 'Issued by staff', cls: 'person' } : { text: 'Email approved by staff', cls: 'person' }
-    if (!done.includes(gate)) return { text: 'Agent working', cls: 'agent' }
-    if (gate.yes) return done.some((s) => s.node === 'send') ? { text: 'Emailed by agent', cls: 'agent' } : { text: 'Agent drafting', cls: 'agent' }
-    return { text: 'With staff', cls: 'person' }
-  }
-
-  /* ---------- flowchart (SVG) ---------- */
-  const N = {
-    app: { x: 4, y: 128, w: 150, h: 88, pill: true, icon: 'inbox', title: 'New', title2: 'application' },
-    read: { x: 184, y: 108, w: 144, h: 128, icon: 'read', title: 'Read', tools: ['ocr_pdf()'] },
-    sort: { x: 344, y: 108, w: 144, h: 128, icon: 'sort', title: 'Sort', tools: ['zoning_lookup()'] },
-    check: { x: 504, y: 108, w: 144, h: 128, icon: 'check', title: 'Check', tools: ['get_checklist()', 'search_code()'] },
-    gate: { cx: 736, cy: 172, hw: 66, hh: 62 },
-    draft: { x: 836, y: 108, w: 144, h: 128, icon: 'draft', title: 'Draft', tools: ['fill_template()'] },
-    send: { x: 1036, y: 128, w: 184, h: 88, pill: true, icon: 'send', title: 'Email to', title2: 'applicant' },
-    staff: { x: 646, y: 350, w: 180, h: 60, pill: true, human: true, icon: 'person', title: 'Staff review' },
-    issue: { x: 1046, y: 350, w: 164, h: 60, pill: true, human: true, icon: 'stamp', title: 'Issue permit' },
-  }
-  const E = [
-    ['app', 'read', 'M154 172 H184'],
-    ['read', 'sort', 'M328 172 H344'],
-    ['sort', 'check', 'M488 172 H504'],
-    ['check', 'gate', 'M648 172 H670'],
-    ['gate', 'draft', 'M802 172 H836'],
-    ['draft', 'send', 'M980 172 H1036'],
-    ['gate', 'staff', 'M736 234 V350', 'person'],
-    ['staff', 'draft', 'M826 380 H908 V236', 'person dashed'],
-    ['send', 'issue', 'M1128 216 V350', 'person'],
-  ]
-  function el(tag, attrs, parent) {
-    const e = document.createElementNS(NS, tag)
-    for (const k in attrs) e.setAttribute(k, attrs[k])
-    if (parent) parent.appendChild(e)
-    return e
-  }
-  function text(parent, x, y, str, cls, anchor = 'start') {
-    const t = el('text', { x, y, class: cls, 'text-anchor': anchor }, parent)
-    t.textContent = str
-    return t
-  }
-  function buildFlow() {
-    const svg = $('#flow')
-    svg.innerHTML = ''
-    el('rect', { x: 164, y: 28, width: 836, height: 296, rx: 16, class: 'harness' }, svg)
-    text(svg, 186, 58, 'HARNESS', 'lane strong')
-    text(svg, 980, 58, 'only these tools · no approve tool · every call logged', 'lane', 'end')
-    const defs = el('defs', {}, svg)
-    ;['idle', 'lit', 'person'].forEach((k) => {
-      const m = el('marker', { id: 'ah-' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs)
-      el('path', { d: 'M0 0 L10 5 L0 10 z', class: 'ah ah-' + k }, m)
-    })
-    E.forEach(([a, b, d, extra]) => {
-      el('path', { d, id: `e-${a}-${b}`, class: 'edge ' + (extra || ''), 'marker-end': 'url(#ah-idle)' }, svg)
-    })
-    text(svg, 808, 160, 'Yes', 'edge-label')
-    text(svg, 746, 300, 'No: route_to_staff()', 'edge-label person')
-    text(svg, 834, 400, 'staff ask for a draft', 'edge-label person small')
-    for (const k of ['app', 'read', 'sort', 'check', 'draft', 'send', 'staff', 'issue']) {
-      const n = N[k]
-      const g = el('g', { id: 'n-' + k, class: 'node' + (n.human ? ' human' : '') + (n.pill ? ' pill' : ''), tabindex: 0, role: 'button', 'aria-label': (n.title + ' ' + (n.title2 || '')).trim() }, svg)
-      el('rect', { x: n.x, y: n.y, width: n.w, height: n.h, rx: n.pill ? n.h / 2 : 10, class: 'box' }, g)
-      const fo = (ic, x, y, s) => {
-        const w = el('g', { transform: `translate(${x} ${y}) scale(${s / 24})`, class: 'nic' }, g)
-        w.innerHTML = ICON[ic]
-      }
-      if (n.pill) {
-        if (n.title2) {
-          fo(n.icon, n.x + 20, n.y + n.h / 2 - 11, 22)
-          text(g, n.x + 52, n.y + n.h / 2 - 4, n.title, 'ntitle sm')
-          text(g, n.x + 52, n.y + n.h / 2 + 16, n.title2, 'ntitle sm')
-        } else {
-          fo(n.icon, n.x + 20, n.y + n.h / 2 - 11, 22)
-          text(g, n.x + 52, n.y + n.h / 2 + 6, n.title, 'ntitle sm')
-        }
-      } else {
-        const M = MODELS[k]
-        fo(n.icon, n.x + 14, n.y + 14, 22)
-        text(g, n.x + 44, n.y + 32, n.title, 'ntitle')
-        text(g, n.x + 14, n.y + 62, M.model, 'nmodel')
-        text(g, n.x + 14, n.y + 79, M.why, 'nwhy')
-        n.tools.forEach((t, i) => text(g, n.x + 14, n.y + 104 + i * 17, t, 'ntool'))
-      }
-      const done = el('g', { class: 'donemark', transform: `translate(${n.pill ? n.x + n.w - 30 : n.x + n.w - 26} ${n.pill ? n.y - 9 : n.y + 10})` }, g)
-      el('circle', { cx: 9, cy: 9, r: 9 }, done)
-      el('path', { d: 'M5 9.5l2.6 2.6L13 6.6' }, done)
-      g.addEventListener('click', () => inspect(k))
-      g.addEventListener('keydown', (e) => { if (e.key === 'Enter') inspect(k) })
-    }
-    // gate diamond
-    const G = N.gate
-    const g = el('g', { id: 'n-gate', class: 'node gate', tabindex: 0, role: 'button', 'aria-label': 'Gate: sure and low risk?' }, svg)
-    el('polygon', { points: `${G.cx},${G.cy - G.hh} ${G.cx + G.hw},${G.cy} ${G.cx},${G.cy + G.hh} ${G.cx - G.hw},${G.cy}`, class: 'box' }, g)
-    text(g, G.cx, G.cy - 4, 'Sure and', 'gtitle', 'middle')
-    text(g, G.cx, G.cy + 16, 'low risk?', 'gtitle', 'middle')
-    text(svg, G.cx, 92, 'No model', 'nmodel', 'middle')
-    text(svg, G.cx, 108, 'fixed rules', 'nwhy', 'middle')
-    g.addEventListener('click', () => inspect('gate'))
-    g.addEventListener('keydown', (e) => { if (e.key === 'Enter') inspect('gate') })
-  }
-  function paintFlow() {
-    const S = seq()
-    const p = pos()
-    const visited = S.slice(0, p).map((s) => s.node)
-    const curNode = p > 0 ? S[p - 1].node : null
-    const nextS = S[p]
-    document.querySelectorAll('#flow .node').forEach((g) => {
-      const k = g.id.slice(2)
-      g.classList.toggle('done', visited.includes(k) && k !== curNode)
-      g.classList.toggle('active', k === curNode)
-      g.classList.toggle('waiting', !!(nextS && nextS.human && nextS.node === k && k !== curNode))
-      g.classList.toggle('dim', p > 0 && !visited.includes(k) && !(nextS && nextS.node === k))
-      g.classList.toggle('inspect', state.inspect === k)
-    })
-    const pairs = new Set()
-    const dedup = visited.filter((v, i) => v !== visited[i - 1])
-    for (let i = 1; i < dedup.length; i++) pairs.add(dedup[i - 1] + '-' + dedup[i])
-    E.forEach(([a, b, , extra]) => {
-      const e = $(`#e-${a}-${b}`)
-      const lit = pairs.has(a + '-' + b)
-      e.classList.toggle('lit', lit)
-      e.setAttribute('marker-end', `url(#ah-${lit ? ((extra || '').includes('person') ? 'person' : 'lit') : 'idle'})`)
-    })
-    const gate = S.find((s) => s.node === 'gate')
-    const gateDone = S.indexOf(gate) < p
-    $('#n-gate').classList.toggle('yes', gateDone && gate.yes)
-    $('#n-gate').classList.toggle('no', gateDone && !gate.yes)
-  }
-
-  /* ---------- panels ---------- */
-  function renderQueue() {
-    $('#queue').innerHTML = CASES.map((c, i) => {
-      const T = TIERS[c.tier]
-      const st = caseStatus(c)
-      const S = SEQ[c.id]
-      const p = state.prog[c.id]
-      return `<button class="qitem${i === state.ci ? ' on' : ''}" data-i="${i}" aria-pressed="${i === state.ci}">
-        <span class="qtop"><span class="qid">${c.id}</span><span class="qtier t-${c.tier}">${tierGlyph(c.tier)}${T.name}</span></span>
-        <span class="qtitle">${esc(c.title)}</span>
-        <span class="qaddr">${esc(c.address)} · received ${c.received}</span>
-        <span class="qbar"><span style="width:${(p / S.length) * 100}%"></span></span>
-        <span class="qstatus s-${st.cls}"><i></i>${st.text}</span>
-      </button>`
-    }).join('')
-    document.querySelectorAll('.qitem').forEach((b) => b.addEventListener('click', () => selectCase(+b.dataset.i)))
-  }
-  function tierGlyph(t) {
-    const fill = { ez: '#E7EDF7', res: '#C9D4EA', com: '#253A76' }[t]
-    const h = { ez: 8, res: 11, com: 14 }[t]
-    return `<svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><rect x="1" y="${14 - h}" width="10" height="${h}" rx="1" fill="${fill}" stroke="#253A76" stroke-width="1"/></svg>`
-  }
-
-  function renderHeader() {
-    const c = cur()
-    const T = TIERS[c.tier]
-    const p = pos()
-    const S = seq()
-    $('#case-id').textContent = c.id
-    $('#case-title').textContent = c.title
-    $('#case-meta').innerHTML = `${esc(c.address)} · ${esc(c.applicant)} · received ${c.received} · <span class="tiername">${T.name}</span>, ${T.sub.toLowerCase()}`
-    $('#stepcount').textContent = `Step ${p} of ${S.length}`
-    $('#playbtn').innerHTML = icon(state.playing ? 'pause' : 'play', 16) + `<span>${state.playing ? 'Pause' : p === S.length ? 'Replay' : 'Run agent'}</span>`
-    $('#prevbtn').disabled = p === 0
-    $('#nextbtn').disabled = p === S.length
-  }
-
-  function stepForNode(k) {
-    const S = seq()
-    const p = pos()
-    for (let i = p - 1; i >= 0; i--) if (S[i].node === k) return S[i]
-    return null
-  }
-
-  function renderDetail() {
-    const c = cur()
-    const S = seq()
-    const p = pos()
-    const T = TIERS[c.tier]
-    let s = state.inspect ? stepForNode(state.inspect) : p > 0 ? S[p - 1] : null
-    const box = $('#detail')
-    if (!s) {
-      const k = state.inspect
-      box.innerHTML = `<div class="dhead"><h3>${k ? 'Not reached yet' : 'Ready to run'}</h3></div>
-        <p class="lead">${k ? 'This step has not run for this application yet.' : `Press <b>Run agent</b> to watch ${c.id} move through the agent, or <b>Next step</b> to go one step at a time.`}</p>
-        <div class="docs">${c.docs.map((d) => `<div class="doc">${icon('read', 16)}<span>${esc(d.file)}</span><small>${d.kind} · ${d.pages} ${d.pages > 1 ? 'pages' : 'page'}</small></div>`).join('')}</div>`
-      return
-    }
-    const who = { agent: 'Agent', harness: 'Harness', staff: 'Staff', system: 'OneStopPGH' }[s.actor]
-    const M = MODELS[s.node]
-    let body = ''
-    if (s.node === 'app') {
-      body = `<div class="docs">${c.docs.map((d) => `<div class="doc">${icon('read', 16)}<span>${esc(d.file)}</span><small>${d.kind} · ${d.pages} ${d.pages > 1 ? 'pages' : 'page'}</small></div>`).join('')}</div>`
-    } else if (s.node === 'read') {
-      body = `<table class="tbl"><thead><tr><th>File</th><th>Type</th><th>OCR</th><th>Read confidence</th></tr></thead><tbody>${c.docs
-        .map((d) => `<tr><td class="mono">${esc(d.file)}</td><td>${d.kind}</td><td>${d.ocr ? 'ocr_pdf()' : 'Not needed'}</td><td>${meter(d.conf)}</td></tr>`).join('')}</tbody></table>`
-    } else if (s.node === 'sort') {
-      body = `<dl class="kv"><dt>Permit type</dt><dd>${esc(c.sort.type)}</dd><dt>Tier</dt><dd>${T.name} <span class="muted">(${T.sub.toLowerCase()})</span></dd><dt>Zoning district</dt><dd>${esc(c.sort.zoning)} <span class="muted">from zoning_lookup()</span></dd><dt>Confidence</dt><dd>${meter(c.sort.conf)}</dd></dl>`
-    } else if (s.node === 'check') {
-      body = `<p class="muted small">${esc(c.checklist)}, from get_checklist()</p>
-        <table class="tbl"><thead><tr><th>Requirement</th><th>Result</th><th>Confidence</th><th>Rule</th></tr></thead><tbody>${c.items
-          .map((i) => `<tr><td>${esc(i.text)}<small>${esc(i.where)}</small></td><td><span class="res r-${i.status.replace(' ', '-').toLowerCase()}"><i></i>${i.status}</span></td><td>${meter(i.conf)}</td><td class="mono">${i.cite}</td></tr>`).join('')}</tbody></table>
-        ${c.flags.length ? `<div class="flags">${c.flags.map((f) => `<div class="flag"><b>${f.kind}</b> ${esc(f.text)}</div>`).join('')}</div>` : ''}`
-    } else if (s.node === 'gate') {
-      body = `<ul class="rules">${s.rules.map((r) => `<li class="${r.pass ? 'pass' : 'fail'}">${icon(r.pass ? 'ok' : 'x', 16)}<span>${esc(r.label)}<small>${esc(r.note)}</small></span></li>`).join('')}</ul>
-        <div class="verdict ${s.yes ? 'yes' : 'no'}">${s.yes ? 'Yes. The agent may draft and send.' : 'No. <span class="mono">route_to_staff()</span> with the reasons above.'}</div>`
-    } else if (s.node === 'draft' || (s.node === 'send')) {
-      body = emailCard(c, s.node === 'send')
-    } else if (s.node === 'staff') {
-      const gate = S.find((x) => x.node === 'gate')
-      body = `<p class="small muted">Why it came to staff</p><ul class="rules">${gate.rules.filter((r) => !r.pass).map((r) => `<li class="fail">${icon('x', 16)}<span>${esc(r.label)}<small>${esc(r.note)}</small></span></li>`).join('')}</ul>`
-    } else if (s.node === 'issue') {
-      body = `<div class="verdict person">Permit issued by a staff member (demo). The agent has no tool that can approve or issue.</div>`
-    }
-    box.innerHTML = `<div class="dhead"><h3>${esc(s.title)}</h3><span class="who w-${s.actor}">${who}${M && s.actor === 'agent' ? ' · ' + M.model : ''}${s.by === 'staff' ? ' · asked by staff' : ''}</span></div>
-      <p class="lead">${esc(s.narr)}</p>${body}`
-  }
-  function meter(x) {
-    const ok = x >= TH
-    return `<span class="meter${ok ? '' : ' low'}"><span style="width:${x * 100}%"></span></span><span class="mval${ok ? '' : ' low'}">${x.toFixed(2)}</span>`
-  }
-  function emailCard(c, sent) {
-    return `<div class="email"><div class="ehead"><span>To: applicant on file</span><span class="mono">fill_template("${c.template}")</span></div>
-      <div class="esubj">${esc(c.email.subject)}</div><pre class="ebody">${esc(c.email.body)}</pre>
-      <div class="efoot">${sent ? 'Marked as sent (demo: no email leaves this page)' : 'Draft only. Not sent.'}</div></div>`
-  }
-
-  function renderHuman() {
-    const S = seq()
-    const p = pos()
-    const n = S[p]
-    const box = $('#human')
-    if (n && n.human) {
-      box.hidden = false
-      box.innerHTML = `<div class="hlabel">${icon('person', 18)}<span><b>Your turn, staff.</b> ${esc(n.narr)}</span></div><button class="btn gold" id="humanbtn">${esc(n.action)}</button>`
-      $('#humanbtn').addEventListener('click', () => advance(true))
-    } else box.hidden = true
-  }
-
-  function renderGrid() {
-    const c = cur()
-    const S = seq()
-    const p = pos()
-    const curNode = p > 0 ? S[p - 1].node : null
-    const rowFor = { app: null, read: 'read', sort: 'read', check: 'check', gate: 'risk', draft: 'email', send: 'email', staff: c.tier === 'com' ? 'risk' : 'check', issue: 'issue' }
-    const activeRow = curNode ? rowFor[curNode] : null
-    const tiers = ['ez', 'res', 'com']
-    $('#grid').innerHTML = `<div class="g-head"><span></span>${tiers.map((t) => `<span class="${t === c.tier ? 'on' : ''}">${tierGlyph(t)}${TIERS[t].name}</span>`).join('')}</div>
-      ${GRID_ROWS.map((r) => `<div class="g-row${r.key === activeRow ? ' active' : ''}"><span class="g-label">${r.label}</span>${tiers
-        .map((t) => { const [k, v] = TIERS[t].grid[r.key]; return `<span class="cell c-${k}${t === c.tier ? ' on' : ''}">${v}</span>` }).join('')}</div>`).join('')}`
-  }
-
-  function renderHarness() {
-    const S = seq()
-    const p = pos()
-    const used = {}
-    S.slice(0, p).forEach((s) => s.log.forEach((l) => { const m = l.call.match(/^([a-z_]+)\(/); if (m) used[m[1] + '()'] = (used[m[1] + '()'] || 0) + 1 }))
-    $('#tools').innerHTML = TOOLS.map((t) => `<li><span class="mono">${t.name}</span><span class="muted">${t.source}</span><span class="cnt${used[t.name] ? ' on' : ''}">${used[t.name] ? used[t.name] + '×' : '·'}</span></li>`).join('') +
-      `<li class="blocked">${icon('lock', 14)}<span class="mono">approve_permit()</span><span class="muted">Not available to the agent</span></li>`
-  }
-
-  function renderLog() {
-    const S = seq()
-    const p = pos()
+  /* ---------------- sequence diagram (SVG) ---------------- */
+  const LANES = ['portal', 'orch', 'reader', 'sorter', 'checker', 'gate', 'drafter', 'staff']
+  function seqSVG(steps, upto) {
+    const LX = (i) => 172 + i * 120
+    const x = Object.fromEntries(LANES.map((l, i) => [l, LX(i)]))
+    const W = LX(LANES.length - 1) + 70
+    let y = 22
+    const parts = []
     const rows = []
-    S.slice(0, p).forEach((s) => s.log.forEach((l) => rows.push(l)))
-    $('#logcount').textContent = rows.length ? `${rows.length} calls logged` : 'Nothing yet'
-    $('#log').innerHTML = rows.length
-      ? rows.map((l, i) => `<li class="k-${l.kind}${i === rows.length - 1 ? ' new' : ''}"><span class="lt">+${l.t.toFixed(1)}s</span><span class="lw">${esc(l.who)}</span><span class="lc mono">${esc(l.call)}</span><span class="lr${l.pass === false ? ' bad' : ''}">${esc(l.res)}</span></li>`).join('')
-      : '<li class="empty">Run the agent to see every model call, tool call and rule check here.</li>'
-    const lg = $('#log')
-    lg.scrollTop = lg.scrollHeight
-  }
-
-  function renderStats() {
-    let runs = 0, agentSent = 0, staff = 0, calls = 0
-    CASES.forEach((c) => {
-      const S = SEQ[c.id]
-      const p = state.prog[c.id]
-      if (p === S.length) runs++
-      const done = S.slice(0, p)
-      if (done.some((s) => s.node === 'send' && s.actor === 'agent')) agentSent++
-      if (done.some((s) => s.node === 'staff')) staff++
-      done.forEach((s) => (calls += s.log.length))
+    steps.forEach((s, si) => {
+      const y0 = y
+      s.msgs.forEach((m) => { const h = m.from === m.to ? 46 : 40; rows.push({ m, y: y + (m.from === m.to ? 12 : 24), si }); y += h })
+      parts.push({ si, y0, y1: y, title: s.title })
+      y += 10
     })
-    $('#stats').innerHTML = [
-      ['Runs finished', runs + ' of ' + CASES.length],
-      ['Emailed by the agent alone', agentSent],
-      ['Sent to staff', staff],
-      ['Calls logged', calls],
-    ].map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join('')
+    const H = y + 30
+    // sticky header with the lanes
+    let head = `<svg class="seq" viewBox="0 0 ${W} 70" width="${W}" height="70" aria-hidden="true"><rect class="sq-harness top" x="${x.orch - 60}" y="6" width="${x.drafter - x.orch + 120}" height="80" rx="12"/>`
+    LANES.forEach((l) => {
+      const A = AGENTS[l]
+      head += `<line class="sq-life k-${A.kind}" x1="${x[l]}" x2="${x[l]}" y1="62" y2="70"/><g class="sq-head k-${A.kind}"><rect x="${x[l] - 56}" y="12" width="112" height="50" rx="8"/><text x="${x[l]}" y="33" text-anchor="middle" class="sq-hn">${esc(A.name)}</text><text x="${x[l]}" y="51" text-anchor="middle" class="sq-hs">${esc(A.short || A.sub)}</text></g>`
+    })
+    head += '</svg>'
+    let svg = `<svg class="seq" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Sequence of messages between the orchestrator, the agents, the policy gate and staff for this application">`
+    svg += `<defs>${['n', 'p', 'r', 'b'].map((k) => `<marker id="sq-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk-${k}"/></marker>`).join('')}</defs>`
+    svg += `<rect class="sq-harness" x="${x.orch - 60}" y="-20" width="${x.drafter - x.orch + 120}" height="${H + 8}" rx="12"/>`
+    svg += `<text class="sq-harness-l" x="${x.orch - 48}" y="${H - 16}">HARNESS · only these tools · every call logged</text>`
+    parts.forEach((p) => {
+      svg += `<g class="sq-step${p.si < upto ? '' : ' hidden'}" data-step="${p.si}"><line x1="8" x2="${W - 8}" y1="${p.y0 - 4}" y2="${p.y0 - 4}" class="sq-sep"/><text x="12" y="${p.y0 + 18}" class="sq-stepn">${p.si + 1}</text><text x="32" y="${p.y0 + 18}" class="sq-stept">${esc(p.title)}</text></g>`
+    })
+    LANES.forEach((l) => { svg += `<line class="sq-life k-${AGENTS[l].kind}" x1="${x[l]}" x2="${x[l]}" y1="0" y2="${H - 30}"/>` })
+    rows.forEach(({ m, y: my, si }) => {
+      const cls = m.pending ? 'pend' : m.human ? 'human' : m.ret ? 'ret' : 'call'
+      const mk = m.pending || m.human ? 'p' : m.bad ? 'b' : m.ret ? 'r' : 'n'
+      let g = `<g class="sq-msg ${cls}${m.bad ? ' bad' : ''}${si < upto ? '' : ' hidden'}" data-step="${si}">`
+      if (m.from === m.to) {
+        const X = x[m.from]
+        g += `<path d="M${X} ${my} h30 v18 h-26" marker-end="url(#sq-${mk})"/>`
+        g += `<text x="${X + 38}" y="${my + 8}" class="sq-l">${esc(m.label)}</text>`
+        if (m.note) g += `<text x="${X + 38}" y="${my + 24}" class="sq-n">${esc(m.note)}</text>`
+        if (m.pending) g += `<rect x="${X - 7}" y="${my - 2}" width="14" height="24" rx="3" class="sq-pend-box"/>`
+      } else {
+        const x1 = x[m.from], x2 = x[m.to]
+        const dir = x2 > x1 ? 1 : -1
+        g += `<path d="M${x1 + dir * 6} ${my} H${x2 - dir * 8}" marker-end="url(#sq-${mk})"/>`
+        const mid = (x1 + x2) / 2
+        g += `<text x="${mid}" y="${my - 8}" text-anchor="middle" class="sq-l">${esc(m.label)}</text>`
+        if (m.note) g += `<text x="${mid}" y="${my + 15}" text-anchor="middle" class="sq-n">${esc(m.note)}</text>`
+      }
+      svg += g + '</g>'
+    })
+    svg += '</svg>'
+    return `<div class="seq-inner" style="width:${W}px"><div class="seq-head">${head}</div>${svg}</div>`
   }
 
-  function renderCaption() {
-    const S = seq()
-    const p = pos()
-    const s = p > 0 ? S[p - 1] : null
-    $('#caption-text').textContent = s ? s.narr : `${cur().id}: ${cur().title}, ${TIERS[cur().tier].name}. Press the right arrow to start.`
-    $('#caption-step').textContent = `${p} / ${S.length}`
+  /* ---------------- system diagram (How the agents work) ---------------- */
+  function systemSVG() {
+    const W = 1080, H = 430
+    const box = (x, y, w, h, A, cls, extra = '') => `<g class="sys-node ${cls}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/><text x="${x + w / 2}" y="${y + 26}" text-anchor="middle" class="sys-n">${esc(A.name)}</text><text x="${x + w / 2}" y="${y + 45}" text-anchor="middle" class="sys-s">${esc(A.sub)}</text>${extra}</g>`
+    const tools = (x, y, w, list) => list.map((t, i) => `<text x="${x + w / 2}" y="${y + 70 + i * 17}" text-anchor="middle" class="sys-t">${t}</text>`).join('')
+    let s = `<svg class="sys" viewBox="0 0 ${W} ${H}" role="img" aria-label="The orchestrator inside the harness hands work to four agents and a policy gate. The portal sends applications in. Staff receive anything the gate stops.">`
+    s += `<defs><marker id="sy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1b344e"/></marker><marker id="syg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b98a1c"/></marker></defs>`
+    s += `<rect class="sq-harness" x="170" y="14" width="740" height="400" rx="14"/><text class="sys-hl" x="190" y="40">HARNESS</text><text class="sys-hr" x="890" y="40" text-anchor="end">only these tools · no approve tool · every answer fits a format · every call logged</text>`
+    s += box(440, 64, 200, 62, AGENTS.orch, 'harness')
+    const xs = [190, 336, 482, 628, 774]
+    const keys = ['reader', 'sorter', 'checker', 'gate', 'drafter']
+    keys.forEach((k, i) => {
+      const A = AGENTS[k]
+      s += `<path d="M540 126 V176 H${xs[i] + 63} V226" class="sys-e" marker-end="url(#sy)" marker-start="url(#sy)"/>`
+      s += box(xs[i], 228, 126, 126, A, A.kind === 'agent' ? 'agent' : 'harness', A.tools ? tools(xs[i], 228, 126, A.tools) : `<text x="${xs[i] + 63}" y="298" text-anchor="middle" class="sys-t">3 rules</text>`)
+    })
+    s += box(16, 70, 130, 52, AGENTS.portal, 'system')
+    s += `<path d="M146 96 H438" class="sys-e" marker-end="url(#sy)"/><text x="292" y="88" text-anchor="middle" class="sys-el">new application</text>`
+    s += box(934, 64, 130, 62, AGENTS.staff, 'person')
+    s += `<path d="M640 95 H932" class="sys-e g" marker-end="url(#syg)" marker-start="url(#syg)"/><text x="786" y="86" text-anchor="middle" class="sys-el g">route_to_staff() · approve</text>`
+    s += `<g class="sys-node system"><rect x="934" y="250" width="130" height="52" rx="10"/><text x="999" y="276" text-anchor="middle" class="sys-n">Applicant</text><text x="999" y="294" text-anchor="middle" class="sys-s">by email</text></g>`
+    s += `<path d="M999 128 V248" class="sys-e g" marker-end="url(#syg)"/><text x="1006" y="196" class="sys-el g">staff approve</text>`
+    s += `<text x="540" y="392" text-anchor="middle" class="sys-el">EZ Permit only: after the gate says yes, the orchestrator may send the Drafter's email without staff.</text>`
+    s += '</svg>'
+    return s
   }
 
-  function render() {
-    document.body.classList.toggle('present', state.present)
-    renderQueue(); renderHeader(); paintFlow(); renderDetail(); renderHuman(); renderGrid(); renderHarness(); renderLog(); renderStats(); renderCaption()
+  /* ---------------- shared bits ---------------- */
+  function tierTag(t) { return `<span class="tier t-${t}"><i></i>${TIERS[t].name}</span>` }
+  function statusTag(st) { return `<span class="st st-${st.cls}"><i></i>${st.text}</span>` }
+  function conf(x) { const low = x < TH; return `<span class="conf${low ? ' low' : ''}"><span class="bar"><span style="width:${Math.round(x * 100)}%"></span></span>${x.toFixed(2)}</span>` }
+  function crumbs(list) {
+    $('#crumbs').innerHTML = list.map((l, i) => (i < list.length - 1 ? `<a href="${l[1]}">${esc(l[0])}</a>${icon('chevron', 14, 'sep')}` : `<span>${esc(l[0])}</span>`)).join('')
+  }
+  function tierGrid(only) {
+    const tiers = only ? [only] : ['ez', 'res', 'com']
+    return `<div class="tgrid${only ? ' one' : ''}" style="--cols:${tiers.length}"><div class="tg-head"><span></span>${tiers.map((t) => `<span>${TIERS[t].name}${only ? '' : `<small>${TIERS[t].sub}</small>`}</span>`).join('')}</div>
+      ${GRID_ROWS.map((r) => `<div class="tg-row"><span class="tg-l">${r.label}</span>${tiers.map((t) => { const [k, v] = TIERS[t].grid[r.key]; return `<span class="tg-c c-${k}">${v}</span>` }).join('')}</div>`).join('')}</div>`
   }
 
-  /* ---------- actions ---------- */
-  function advance(byHuman) {
-    const S = seq()
-    const id = cur().id
-    if (state.prog[id] >= S.length) return stop()
-    const next = S[state.prog[id]]
-    if (next.human && state.playing && !byHuman) return stop() // wait for a person
-    state.prog[id]++
-    state.inspect = null
-    render()
-    if (state.prog[id] >= S.length) stop()
+  /* ---------------- views ---------------- */
+  function viewQueue() {
+    crumbs([['Applications', '#/']])
+    const waiting = CASES.filter((c) => nextTask(c)).length
+    const ez = CASES.filter((c) => gate(c).yes).length
+    const exam = CASES.filter((c) => c.tier === 'com').length
+    const avg = Math.round(CASES.reduce((a, c) => a + c.agentSecs, 0) / CASES.length)
+    return `
+      <div class="eyebrow">PLI WORKSPACE · INTAKE QUEUE</div>
+      <div class="title-row"><h1>Today's applications</h1><button class="btn" data-act="reset">${icon('reset', 16)}Reset demo</button></div>
+      <div class="banner">${icon('help', 16)}<span>Agents pre-check every new application. Anything they are not sure about, or that carries structure, fire or zoning risk, comes to you. Fictional cases, not live City records.</span></div>
+      <div class="stats">
+        <div class="stat"><span>Waiting on staff</span><b>${waiting}</b></div>
+        <div class="stat"><span>Emailed by agent (EZ policy)</span><b>${ez}</b></div>
+        <div class="stat"><span>Need an examiner</span><b>${exam}</b></div>
+        <div class="stat"><span>Average agent pre-check</span><b>${avg} s</b><small>simulated</small></div>
+      </div>
+      <div class="card flush">
+        <table class="qtable">
+          <thead><tr><th>Application</th><th>Permit</th><th>Risk tier</th><th>Received</th><th>Agent pre-check</th><th>Status</th><th>Next step</th><th></th></tr></thead>
+          <tbody>${CASES.map((c) => {
+            const g = gate(c), k = counts(c), st = status(c), n = nextTask(c)
+            return `<tr data-href="#/case/${c.id}/review" tabindex="0">
+              <td><b>${esc(c.address)}</b><small>${c.id} · ${esc(c.type)}</small></td>
+              <td>${esc(c.permit)}</td>
+              <td>${tierTag(c.tier)}</td>
+              <td>${c.received}</td>
+              <td>${k.found} of ${c.items.length} checks passed${g.yes ? '' : `<small>${g.fails} gate ${g.fails > 1 ? 'rules' : 'rule'} failed</small>`}</td>
+              <td>${statusTag(st)}</td>
+              <td>${n ? esc(n.label) : '<span class="muted">Nothing for staff</span>'}</td>
+              <td class="go">${icon('chevron', 16)}</td></tr>`
+          }).join('')}</tbody>
+        </table>
+      </div>`
   }
-  function back() {
-    const id = cur().id
-    if (state.prog[id] > 0) state.prog[id]--
-    state.inspect = null
-    stop()
-    render()
-  }
-  function play() {
-    const id = cur().id
-    if (state.prog[id] >= seq().length) state.prog[id] = 0
-    state.playing = true
-    render()
-    tick()
-  }
-  function tick() {
-    clearTimeout(timer)
-    if (!state.playing) return
-    const S = seq()
-    const p = pos()
-    if (p >= S.length || (S[p] && S[p].human)) return stop()
-    timer = setTimeout(() => { advance(false); tick() }, p === 0 ? 300 : 1500)
-  }
-  function stop() { state.playing = false; clearTimeout(timer); render() }
-  function selectCase(i) { stop(); state.ci = i; state.inspect = null; render() }
-  function inspect(k) { state.inspect = state.inspect === k ? null : k; render() }
-  function resetAll() { stop(); CASES.forEach((c) => (state.prog[c.id] = 0)); state.inspect = null; render() }
 
-  /* ---------- boot ---------- */
+  function viewCase(c, tab) {
+    const T = TIERS[c.tier]
+    const g = gate(c), k = counts(c), st = status(c)
+    crumbs([['Applications', '#/'], [T.name, '#/'], [c.id, '']])
+    const tabs = [['review', 'Intake review'], ['documents', 'Documents', c.docs.length], ['run', 'Agent run'], ['log', 'Activity log']]
+    let body = ''
+    if (tab === 'documents') body = tabDocs(c)
+    else if (tab === 'run') body = tabRun(c)
+    else if (tab === 'log') body = tabLog(c)
+    else body = tabReview(c, g, k)
+    return `
+      <div class="eyebrow">${T.name.toUpperCase()} · INTAKE REVIEW ${statusTag(st)}</div>
+      <div class="title-row"><h1>${esc(c.address)}</h1><a class="btn" href="#/case/${c.id}/run">${icon('agents', 16)}See the agent run</a></div>
+      <div class="meta"><b>${c.id}</b><span>${esc(c.use)}</span><span>${esc(c.permit)}</span><span>Received ${c.received}</span></div>
+      <nav class="tabs">${tabs.map(([key, label, n]) => `<a href="#/case/${c.id}/${key}" class="${tab === key ? 'on' : ''}">${label}${n ? `<span class="n">${n}</span>` : ''}</a>`).join('')}</nav>
+      ${body}`
+  }
+
+  function stepper(c, g) {
+    const n = nextTask(c)
+    const steps = g.yes
+      ? [['Agent pre-check', `Done in ${c.agentSecs} s`], ['Applicant emailed', 'By agent, EZ policy'], ['Issue permit', isDone(c, 'issue') ? 'Done by staff' : 'Staff']]
+      : [['Agent pre-check', `Done in ${c.agentSecs} s`], ['Staff review', n && n.key !== 'send' ? 'In progress' : 'Done'], ['Applicant emailed', isDone(c, 'send') ? 'Approved by staff' : 'After staff approve']]
+    const cur = g.yes ? (isDone(c, 'issue') ? 3 : 2) : !n ? 3 : n.key === 'send' ? 2 : 1
+    return `<div class="card"><div class="eyebrow sm">INTAKE STEPS</div><div class="stepper">${steps.map(([a, b], i) => `<div class="stp ${i < cur ? 'done' : i === cur ? 'cur' : ''}"><span class="num">${i < cur ? icon('check', 14) : i + 1}</span><span><b>${a}</b><small>${b}</small></span></div>`).join('')}</div></div>`
+  }
+
+  function tabReview(c, g, k) {
+    const attention = [
+      ...c.items.filter((i) => i.status !== 'Found').map((i) => ({ kind: i.status, title: i.title || i.text, body: i.finding, file: i.where, cite: i.cite, conf: i.conf })),
+      ...c.flags.map((f) => ({ kind: f.kind, title: f.title, body: f.text, flag: true })),
+    ]
+    const n = nextTask(c)
+    const drafted = g.yes || isDone(c, 'draft')
+    const sent = g.yes || isDone(c, 'send')
+    const email = drafted
+      ? `<div class="email"><div class="ehead"><span>To: applicant on file</span><span class="mono">fill_template("${c.template}")</span></div><div class="esubj">${esc(c.email.subject)}</div><pre class="ebody">${esc(c.email.body)}</pre>
+         <div class="efoot">${sent ? (g.yes ? `${icon('check', 14)} Sent by the agent under the EZ policy (demo: nothing leaves this page)` : `${icon('check', 14)} Approved and sent by staff at ${done[c.id].send} (demo)`) : `${icon('clock', 14)} Draft. Waiting for staff approval.`}</div></div>`
+      : `<p class="muted">No draft yet. ${TIERS[c.tier].name} emails need staff approval, so the Drafter agent writes one only when you ask.</p>`
+    return `
+      <div class="case-grid">
+        <div class="col">
+          ${stepper(c, g)}
+          <div class="card rec ${g.yes ? 'yes' : 'no'}">
+            <div class="rec-head"><span class="eyebrow sm">AGENT RECOMMENDATION</span><span class="muted small">Policy gate · fixed rules, no model</span></div>
+            <h2>${g.yes ? 'Packet complete. Email sent, ready to issue.' : c.tier === 'com' ? 'Route to staff and an examiner' : 'Route to staff before contacting the applicant'}</h2>
+            <ul class="rules">${g.rules.map((r) => `<li class="${r.pass ? 'pass' : 'fail'}">${icon(r.pass ? 'check' : 'x', 16)}<span>${esc(r.label)}<small>${esc(r.note)}</small></span></li>`).join('')}</ul>
+          </div>
+          <div class="attn ${attention.length ? '' : 'clear'}">
+            <div class="attn-head"><div><div class="eyebrow sm gold">WHAT NEEDS ATTENTION</div><h2>${attention.length ? `${attention.length} ${attention.length > 1 ? 'findings need' : 'finding needs'} a person` : 'Nothing needs attention'}</h2></div><span class="count">${attention.length ? attention.length + ' open' : 'All clear'}</span></div>
+            <p class="small muted"><i class="dot ok"></i>${k.found} of ${c.items.length} checks passed · ${esc(c.checklist)} (demo requirements, not City policy)</p>
+            ${attention.length ? `<div class="findings">${attention.map((f) => `<div class="finding f-${f.kind.toLowerCase()}">
+              <div class="f-kind">${icon(f.kind === 'Missing' ? 'x' : f.kind === 'Unreadable' ? 'clock' : 'alert', 15)}${f.flag ? f.kind.toUpperCase() + ' · EXAMINER' : f.kind.toUpperCase() + (f.kind === 'Unreadable' ? ' · STAFF REVIEW REQUIRED' : '')}</div>
+              <h3>${esc(f.flag ? f.title : f.title)}</h3><p>${esc(f.body)}</p>
+              ${f.file ? `<div class="f-src">${icon('file', 14)}<span>${esc(f.file)}</span></div><div class="f-cite">Requirement ${f.cite} · agent confidence ${f.conf.toFixed(2)}</div>` : ''}
+            </div>`).join('')}</div>` : ''}
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Checklist</h2><span class="muted small">Checker agent · cites from the code library</span></div>
+            <table class="tbl"><thead><tr><th>Requirement</th><th>Result</th><th>Confidence</th><th>Rule</th></tr></thead><tbody>
+              ${c.items.map((i) => `<tr><td>${esc(i.text)}<small>${esc(i.where)}</small></td><td><span class="res r-${i.status.toLowerCase()}"><i></i>${i.status}</span></td><td>${conf(i.conf)}</td><td class="mono">${i.cite}</td></tr>`).join('')}
+            </tbody></table>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Message to applicant</h2><span class="muted small">Drafter agent · approved template only</span></div>
+            ${email}
+          </div>
+        </div>
+        <aside class="rail">
+          <div class="card tasks">
+            <div class="card-head"><h2>Your next steps</h2></div>
+            <ol>${c.tasks.map((t) => {
+              const d = isDone(c, t.key)
+              const isNext = n && n.key === t.key
+              return `<li class="${d ? 'done' : isNext ? 'next' : ''}"><span class="tk">${d ? icon('check', 14) : ''}</span><div class="tbody"><span>${esc(t.label)}</span>${d ? `<small>${esc(t.done)} · ${done[c.id][t.key]}</small>` : ''}${isNext ? `<button class="btn primary sm" data-task="${t.key}">${t.agent ? 'Ask the agent' : t.key === 'send' ? 'Approve and send' : t.key === 'issue' ? 'Issue permit' : 'Mark done'}</button>` : ''}</div></li>`
+            }).join('')}</ol>
+            ${!n ? `<p class="small muted">Nothing left for staff on this application.</p>` : ''}
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Who decides</h2><span class="muted small">${TIERS[c.tier].name}</span></div>
+            ${tierGrid(c.tier)}
+            <a class="link small" href="#/agents">${icon('arrow', 14)}Compare all three tiers</a>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Agent team on this file</h2></div>
+            <ul class="team">${['reader', 'sorter', 'checker', 'gate', 'drafter'].map((a) => `<li><span class="av k-${AGENTS[a].kind}">${AGENTS[a].name[0]}</span><span><b>${AGENTS[a].name}</b><small>${AGENTS[a].sub}</small></span><span class="tstat">${teamLine(c, a, g, k)}</span></li>`).join('')}</ul>
+            <a class="link small" href="#/case/${c.id}/run">${icon('arrow', 14)}See every handoff and tool call</a>
+          </div>
+        </aside>
+      </div>`
+  }
+  function teamLine(c, a, g, k) {
+    if (a === 'reader') return `${pages(c)} pages`
+    if (a === 'sorter') return TIERS[c.tier].name
+    if (a === 'checker') return `${k.found}/${c.items.length} passed`
+    if (a === 'gate') return g.yes ? 'Yes' : `No (${g.fails})`
+    if (a === 'drafter') return g.yes || isDone(c, 'draft') ? 'Drafted' : 'Waiting'
+  }
+
+  function tabDocs(c) {
+    return `<div class="card flush"><table class="tbl pad"><thead><tr><th>File</th><th>Type</th><th>Pages</th><th>Read by</th><th>Read confidence</th></tr></thead><tbody>
+      ${c.docs.map((d) => `<tr><td class="mono">${icon('file', 14)} ${esc(d.file)}</td><td>${d.kind}</td><td>${d.pages}</td><td>Reader agent${d.ocr ? ' + ocr_pdf()' : ''}</td><td>${conf(d.conf)}</td></tr>`).join('')}
+      </tbody></table></div><p class="small muted">Files are fictional test packets. Confidence below ${TH.toFixed(2)} is sent to staff by the policy gate.</p>`
+  }
+
+  let seqUpto = Infinity
+  function tabRun(c) {
+    const steps = runSteps(c)
+    const upto = Math.min(seqUpto, steps.length)
+    return `<div class="card run">
+      <div class="card-head"><div><h2>How the agents handled this application</h2><p class="small muted">Each arrow is a handoff or a tool call. The orchestrator and the policy gate are plain code; the agents are models with a fixed tool list.</p></div>
+      <div class="run-ctrl"><button class="btn" data-act="replay">${icon('play', 14)}Replay</button><button class="btn" data-act="present">${icon('screen', 14)}Present</button></div></div>
+      <div class="seq-wrap" id="seqwrap">${seqSVG(steps, upto)}</div>
+      <div class="legend"><span><i class="lg agent"></i>Agent (model)</span><span><i class="lg harness"></i>Harness code (no model)</span><span><i class="lg person"></i>A person</span><span><i class="lg bad"></i>Something the gate will stop</span></div>
+    </div>`
+  }
+
+  function tabLog(c) {
+    const rows = []
+    runSteps(c).forEach((s) => s.msgs.forEach((m) => { if (!m.pending) rows.push({ s: s.title, ...m }) }))
+    return `<div class="card flush"><table class="tbl pad log"><thead><tr><th>Time</th><th>Step</th><th>From</th><th>To</th><th>Call</th><th>Result</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr class="${r.human ? 'human' : ''}"><td class="mono">${r.human ? 'staff' : '+' + r.t.toFixed(1) + 's'}</td><td>${r.s}</td><td>${AGENTS[r.from].name}</td><td>${r.from === r.to ? 'tool' : AGENTS[r.to].name}</td><td class="mono">${esc(r.label)}</td><td class="${r.bad ? 'bad' : ''}">${esc(r.note || (r.ret ? 'returned' : ''))}</td></tr>`).join('')}
+      </tbody></table></div><p class="small muted">Agent timings are simulated for the demo.</p>`
+  }
+
+  function viewAgents() {
+    crumbs([['How the agents work', '']])
+    return `
+      <div class="eyebrow">PLI WORKSPACE · SYSTEM</div>
+      <div class="title-row"><h1>How the agents work</h1></div>
+      <div class="banner">${icon('shield', 16)}<span>A team of narrow agents, each with its own short tool list, run by an orchestrator inside a harness. A fixed-rule gate decides when a person must step in. No agent can approve or issue.</span></div>
+      <div class="card"><div class="sys-wrap">${systemSVG()}</div></div>
+      <div class="two">
+        <div class="card flush"><table class="tbl pad"><thead><tr><th>Part</th><th>Runs on</th><th>Job</th><th>Tools</th></tr></thead><tbody>
+          ${['orch', 'reader', 'sorter', 'checker', 'gate', 'drafter', 'staff'].map((a) => `<tr><td><b>${AGENTS[a].name}</b></td><td>${AGENTS[a].sub}</td><td>${AGENTS[a].job}</td><td class="mono">${(AGENTS[a].tools || []).join('<br>') || (a === 'orch' ? 'route_to_staff()<br>send_email()' : '')}</td></tr>`).join('')}
+          <tr class="blocked"><td>${icon('lock', 14)} <span class="mono">approve_permit()</span></td><td colspan="3">Not given to any agent. Approving or issuing is always a person.</td></tr>
+        </tbody></table></div>
+        <div class="card"><div class="card-head"><h2>Higher risk, more human review</h2></div>${tierGrid()}</div>
+      </div>
+      <div class="card"><div class="card-head"><h2>Watch one application go through</h2></div>
+        <div class="pick">${CASES.map((c) => `<a class="pick-i" href="#/case/${c.id}/run">${tierTag(c.tier)}<b>${esc(c.address)}</b><small>${esc(c.type)} · ${gate(c).yes ? 'agents finish alone' : 'stops at the gate'}</small></a>`).join('')}</div>
+      </div>
+      <p class="small muted">Model choices are the team's proposal. Fictional data throughout.</p>`
+  }
+
+  function viewLibrary() {
+    crumbs([['Requirements library', '']])
+    return `
+      <div class="eyebrow">PLI WORKSPACE · REQUIREMENTS</div>
+      <div class="title-row"><h1>Requirements library</h1></div>
+      <div class="banner">${icon('help', 16)}<span>Demo checklists, versioned so every finding cites the exact rule used. These are not City policy.</span></div>
+      ${CASES.map((c) => `<div class="card"><div class="card-head"><h2>${esc(c.checklist)}</h2>${tierTag(c.tier)}</div>
+        <table class="tbl"><thead><tr><th>Rule</th><th>Requirement</th></tr></thead><tbody>${c.items.map((i) => `<tr><td class="mono">${i.cite}</td><td>${esc(i.text)}</td></tr>`).join('')}</tbody></table></div>`).join('')}`
+  }
+
+  /* ---------------- router ---------------- */
+  let current = { name: 'queue' }
+  function route() {
+    const h = location.hash.replace(/^#\/?/, '')
+    const [a, b, c] = h.split('/')
+    let html
+    if (a === 'case' && byId[b]) { current = { name: 'case', c: byId[b], tab: c || 'review' }; html = viewCase(byId[b], current.tab) }
+    else if (a === 'agents') { current = { name: 'agents' }; html = viewAgents() }
+    else if (a === 'library') { current = { name: 'library' }; html = viewLibrary() }
+    else { current = { name: 'queue' }; html = viewQueue() }
+    $('#view').innerHTML = html
+    document.querySelectorAll('.nav a').forEach((n) => n.classList.toggle('on', n.dataset.nav === (current.name === 'case' ? 'queue' : current.name)))
+    const cc = current.c || CASES[1]
+    $('#side-case').innerHTML = CASES.map((x) => `<a href="#/case/${x.id}/review" class="${current.c === x ? 'on' : ''}"><i class="dot st-${status(x).cls}"></i><span>${esc(x.address)}<small>${x.id} · ${TIERS[x.tier].name}</small></span></a>`).join('')
+    $('#queue-count').textContent = CASES.filter((x) => nextTask(x)).length
+    document.body.classList.remove('present')
+    bind()
+    if (current.name === 'case' && current.tab === 'run' && presentPending) { presentPending = false; startPresent() }
+  }
+  function bind() {
+    document.querySelectorAll('[data-href]').forEach((r) => {
+      r.addEventListener('click', () => (location.hash = r.dataset.href))
+      r.addEventListener('keydown', (e) => { if (e.key === 'Enter') location.hash = r.dataset.href })
+    })
+    document.querySelectorAll('[data-task]').forEach((b) => b.addEventListener('click', () => doTask(current.c, b.dataset.task)))
+    document.querySelectorAll('[data-act="reset"]').forEach((b) => b.addEventListener('click', resetDemo))
+    const rp = $('[data-act="replay"]'); if (rp) rp.addEventListener('click', replay)
+    const pr = $('[data-act="present"]'); if (pr) pr.addEventListener('click', startPresent)
+  }
+
+  /* ---------------- replay + present ---------------- */
+  let timer = null, pIdx = 0, presentPending = false
+  function showUpto(n) {
+    document.querySelectorAll('#seqwrap [data-step]').forEach((e) => e.classList.toggle('hidden', +e.dataset.step >= n))
+    const last = [...document.querySelectorAll(`#seqwrap .sq-msg[data-step="${n - 1}"]`)].pop()
+    if (last && document.body.classList.contains('present')) last.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }
+  function replay() {
+    clearInterval(timer)
+    const steps = runSteps(current.c)
+    let i = 0
+    showUpto(0)
+    timer = setInterval(() => { i++; showUpto(i); if (i >= steps.length) clearInterval(timer) }, 900)
+  }
+  function startPresent() {
+    if (!(current.name === 'case' && current.tab === 'run')) { presentPending = true; location.hash = `#/case/${(current.c || CASES[1]).id}/run`; return }
+    clearInterval(timer)
+    document.body.classList.add('present')
+    const inner = $('.seq-inner')
+    if (inner) inner.style.zoom = Math.max(1, Math.min(1.7, (window.innerWidth - 48) / parseInt(inner.style.width, 10))).toFixed(2)
+    pIdx = 0
+    showUpto(0)
+    caption()
+  }
+  function caption() {
+    const steps = runSteps(current.c)
+    const s = steps[pIdx - 1]
+    $('#cap-text').textContent = s ? s.narr : `${current.c.id}, ${current.c.address}: ${TIERS[current.c.tier].name}. Press the right arrow to start.`
+    $('#cap-step').textContent = `${pIdx} / ${steps.length}`
+    $('#cap-title').textContent = s ? `${pIdx}. ${s.title}` : 'Ready'
+  }
+  function pStep(d) {
+    const steps = runSteps(current.c)
+    pIdx = Math.max(0, Math.min(steps.length, pIdx + d))
+    showUpto(pIdx)
+    caption()
+  }
+  function endPresent() { document.body.classList.remove('present'); const inner = $('.seq-inner'); if (inner) inner.style.zoom = ''; showUpto(Infinity) }
+
+  /* ---------------- toast ---------------- */
+  let tt
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => (t.hidden = true), 2200) }
+
+  /* ---------------- boot ---------------- */
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-icon]').forEach((e) => (e.innerHTML = icon(e.dataset.icon, +e.dataset.size || 18) + e.innerHTML))
-    buildFlow()
-    $('#playbtn').addEventListener('click', () => (state.playing ? stop() : play()))
-    $('#nextbtn').addEventListener('click', () => { stop(); advance(true) })
-    $('#prevbtn').addEventListener('click', back)
-    $('#resetbtn').addEventListener('click', resetAll)
-    $('#presentbtn').addEventListener('click', () => { state.present = !state.present; render() })
-    $('#cap-next').addEventListener('click', () => { stop(); advance(true) })
-    $('#cap-prev').addEventListener('click', back)
-    $('#cap-exit').addEventListener('click', () => { state.present = false; render() })
+    window.addEventListener('hashchange', route)
+    $('#cap-next').addEventListener('click', () => pStep(1))
+    $('#cap-prev').addEventListener('click', () => pStep(-1))
+    $('#cap-exit').addEventListener('click', endPresent)
     document.addEventListener('keydown', (e) => {
-      if (e.target.closest('input,textarea')) return
-      if (e.key === 'ArrowRight' || (e.key === ' ' && state.present)) { e.preventDefault(); stop(); advance(true) }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); back() }
-      else if (e.key === '1' || e.key === '2' || e.key === '3') selectCase(+e.key - 1)
-      else if (e.key.toLowerCase() === 'p') { state.present = !state.present; render() }
-      else if (e.key === 'Escape' && state.present) { state.present = false; render() }
-      else if (e.key.toLowerCase() === 'r') resetAll()
+      if (!document.body.classList.contains('present')) return
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); pStep(1) }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); pStep(-1) }
+      else if (e.key === 'Escape') endPresent()
     })
-    render()
+    if (/present=1/.test(location.search)) presentPending = true
+    route()
   })
 })()

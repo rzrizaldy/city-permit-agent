@@ -3,112 +3,51 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Permit Intake Agent</title>
-  <meta name="description" content="Demo dashboard: how one permit application moves through the Permit Intake Agent, and where people stay in charge." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23253A76'/%3E%3Cpath d='M9 22V10h8a4 4 0 0 1 0 8H9' fill='none' stroke='%23FCBA23' stroke-width='3'/%3E%3C/svg%3E" />
+  <title>Pittsburgh Permit Intake</title>
+  <meta name="description" content="Demo intake workspace for the Permit Intake Agent: a staff queue, case review, and a step-by-step view of the agent team." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23102237'/%3E%3Cpath d='M8 24V13M12.5 24V8M17 24V11M21.5 24V15M6 24.5h20' stroke='%23e7bc56' stroke-width='2.6'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="shell">
-    <aside class="side" aria-label="Workspace">
-      <div class="brand">
-        <span class="mark">P</span>
-        <span><b>Permit Intake Agent</b><small>PLI intake workspace · demo</small></span>
-      </div>
-      <nav class="nav">
-        <a href="#queue-panel" class="on" data-icon="queue">Intake queue</a>
-        <a href="#flow-panel" data-icon="grid">Agent flow</a>
-        <a href="#grid-panel" data-icon="person">Who decides</a>
-        <a href="#harness-panel" data-icon="shield">Harness</a>
-        <a href="#log-panel" data-icon="log">Run log</a>
-      </nav>
-      <div class="side-note">
-        <b>Fictional cases and demo rules.</b>
-        No email leaves this page, and nothing is approved by the agent. Model choices are the team's proposal.
-      </div>
-    </aside>
+  <aside class="sidebar" aria-label="Workspace">
+    <a class="brand" href="#/" aria-label="Pittsburgh Permit Intake, home">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M7 28V15M12.5 28V7M18 28V12M23.5 28V17M28 28V21M4 28.5h27" stroke="#e7bc56" stroke-width="3" fill="none"/></svg>
+      <span><b>PITTSBURGH</b><small>PERMIT INTAKE</small></span>
+    </a>
+    <div class="ws"><span>PLI WORKSPACE</span><span class="pilot">PILOT</span></div>
+    <nav class="nav">
+      <a href="#/" data-nav="queue" data-icon="folder">Intake queue <span class="cnt" id="queue-count"></span></a>
+      <a href="#/agents" data-nav="agents" data-icon="agents">How the agents work</a>
+      <a href="#/library" data-nav="library" data-icon="book">Requirements library</a>
+    </nav>
+    <div class="side-sec">TODAY'S APPLICATIONS</div>
+    <div class="side-case" id="side-case"></div>
+    <div class="side-note">
+      <span data-icon="shield"></span>
+      <div><b>Built to support your judgment.</b>Agents pre-check and draft. Every approval stays with staff.</div>
+    </div>
+    <div class="user"><span class="av">AT</span><span><b>Application technician</b><small>Permits, Licenses &amp; Inspections</small></span></div>
+  </aside>
 
-    <main class="main">
-      <header class="top">
-        <div class="eyebrow"><span class="dash"></span>INTAKE REVIEW</div>
-        <div class="top-row">
-          <h1>Today's applications</h1>
-          <div class="top-actions">
-            <button class="btn ghost" id="resetbtn" data-icon="reset">Reset all</button>
-            <button class="btn ghost" id="presentbtn" data-icon="screen">Present</button>
-          </div>
-        </div>
-        <div class="stats" id="stats"></div>
-      </header>
-
-      <section class="queue-panel" id="queue-panel" aria-label="Intake queue">
-        <div class="phead"><h2>Queue</h2><span class="muted">3 new applications · press 1, 2 or 3 to switch</span></div>
-        <div id="queue" class="queue"></div>
-      </section>
-
-      <section class="panel flow-panel" id="flow-panel" aria-label="Agent flow">
-        <div class="case-head">
-          <div>
-            <div class="case-id"><span id="case-id"></span></div>
-            <h2 id="case-title"></h2>
-            <p class="muted" id="case-meta"></p>
-          </div>
-          <div class="controls">
-            <span class="muted small" id="stepcount"></span>
-            <button class="btn icon" id="prevbtn" data-icon="prev" aria-label="Previous step"></button>
-            <button class="btn icon" id="nextbtn" data-icon="next" aria-label="Next step"></button>
-            <button class="btn primary" id="playbtn"></button>
-          </div>
-        </div>
-        <div class="flow-wrap">
-          <svg id="flow" viewBox="0 0 1240 424" role="img" aria-label="Flowchart: new application, read, sort, check, a fixed-rule gate, then either draft and email the applicant or route to staff review. Everything between read and draft runs inside the harness."></svg>
-        </div>
-        <div class="legend">
-          <span><i class="lg agent"></i>Agent, inside the harness</span>
-          <span><i class="lg person"></i>A person decides</span>
-          <span class="muted">Click any step to see what happened there.</span>
-        </div>
-        <div class="human" id="human" hidden></div>
-      </section>
-
-      <div class="lower">
-        <section class="panel" aria-label="Step detail">
-          <div id="detail" class="detail"></div>
-        </section>
-        <section class="panel log-panel" id="log-panel" aria-label="Run log">
-          <div class="phead"><h2>Run log</h2><span class="muted" id="logcount"></span></div>
-          <ul id="log" class="log"></ul>
-          <p class="muted small foot">Timings are simulated for the demo.</p>
-        </section>
-        <aside class="right">
-          <section class="panel" id="grid-panel" aria-label="Who decides">
-            <div class="phead"><h2>Higher risk, more human review</h2></div>
-            <div id="grid" class="grid"></div>
-          </section>
-          <section class="panel" id="harness-panel" aria-label="Harness">
-            <div class="phead"><h2>Harness</h2><span class="muted">tools this run</span></div>
-            <ul id="tools" class="tools"></ul>
-            <ul class="hrules">
-              <li>Only these tools. There is no approve tool.</li>
-              <li>Every answer must fit a set format.</li>
-              <li>Every call is logged.</li>
-            </ul>
-          </section>
-        </aside>
-      </div>
-    </main>
+  <div class="main">
+    <header class="topbar">
+      <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+      <span class="demo-chip">DEMO WORKSPACE</span>
+    </header>
+    <main id="view" class="view"></main>
   </div>
 
   <div class="caption" aria-live="polite">
-    <button class="btn icon" id="cap-prev" data-icon="prev" aria-label="Previous step"></button>
-    <p id="caption-text"></p>
-    <span id="caption-step" class="cap-step"></span>
-    <button class="btn icon gold" id="cap-next" data-icon="next" aria-label="Next step"></button>
-    <button class="btn ghost small" id="cap-exit">Exit</button>
+    <button class="btn icon dark" id="cap-prev" data-icon="chevron" aria-label="Previous step"></button>
+    <div class="cap-body"><b id="cap-title"></b><p id="cap-text"></p></div>
+    <span id="cap-step" class="cap-step"></span>
+    <button class="btn icon gold" id="cap-next" data-icon="chevron" aria-label="Next step"></button>
+    <button class="btn dark sm" id="cap-exit">Exit</button>
   </div>
+  <div class="toast" id="toast" role="status" hidden></div>
 
   <script src="data.js"></script>
   <script src="app.js"></script>
