@@ -312,8 +312,8 @@ export default function App() {
           <div className="pilot-note">
             <Icon name="shield" size={19} />
             <div>
-              Built to support your judgment.
-              <p>All findings and routing remain subject to technician confirmation.</p>
+              AI helps. You decide.
+              <p>Nothing is approved or sent without you.</p>
             </div>
           </div>
           <button className="help-button" onClick={() => setModal('help')}>
@@ -437,8 +437,7 @@ export default function App() {
             <div className="demo-banner">
               <Icon name="help" size={15} />
               <span>
-                Ready-Check organizes permit evidence, identifies issues with citations, and
-                prepares staff-confirmed next steps. This fictional case is not a live City record.
+                Demo with a made-up case. Not a real City record.
               </span>
             </div>
             <JourneyNav
@@ -499,8 +498,7 @@ export default function App() {
                       </span>
                     </div>
                     <p>
-                      Staff stays in control. T-01–T-04 are demo requirements, not City policy, and
-                      nothing is sent or routed automatically.
+                      You stay in control. Nothing is sent automatically.
                     </p>
                   </section>
                   <section
@@ -545,7 +543,7 @@ export default function App() {
                         </strong>{' '}
                         checks passed
                       </span>
-                      <span className="legend-note">Demo requirements · not City policy</span>
+                      <span className="legend-note">Demo checklist</span>
                       <button className="text-button" onClick={() => setModal('sources')}>
                         Requirement notes
                         <Icon name="external" size={13} />
@@ -568,12 +566,12 @@ export default function App() {
                               ? 'Replacement required'
                               : 'Unreadable'
                         const nextStep = isResolved
-                          ? 'None — evidence now meets the requirement.'
+                          ? 'Nothing. It is fixed.'
                           : isMissing
-                            ? 'Request a corrected site plan from the applicant.'
+                            ? 'Ask for a new site plan.'
                             : unreadableReviewed
-                              ? 'Request a readable replacement sheet.'
-                              : 'Staff reviews the original before contacting the applicant.'
+                              ? 'Ask for a clearer copy.'
+                              : 'Look at the page first.'
                         const [requirementId, ...requirementText] = item.requirement
                           .replace('Demo requirement ', '')
                           .split(' · ')
@@ -640,17 +638,17 @@ export default function App() {
                           </div>
                           <p>
                             {submission === 'corrected'
-                              ? 'The corrected test packet addresses the cited missing detail and replaces the unreadable attachment. Technical and official City review still remain.'
-                              : 'One required site-plan detail is missing and one attachment is unreadable. Staff must inspect the unreadable original before drafting a focused request.'}
+                              ? 'Everything is in the packet now. A plans examiner reviews it next.'
+                              : 'One item is missing and one page is unreadable. Check the page first.'}
                           </p>
                           <span className="small-label">
-                            Recommendation only · not an approval, routing action, or City status
+                            Suggestion only, not a decision
                           </span>
                           {submission === 'corrected' && (
                             <div className="next-reviewer">
                               <span>Suggested next reviewer</span>
                               <strong>Residential building plans examiner (demo)</strong>
-                              <small>Approval and denial remain with authorized staff.</small>
+                              <small>Only staff can approve.</small>
                             </div>
                           )}
                         </div>
@@ -661,18 +659,17 @@ export default function App() {
                             <div>
                               <div className="eyebrow">Staff gate</div>
                               <h2>
-                                Review the unreadable attachment before contacting the applicant
+                                Check the unreadable page first
                               </h2>
                             </div>
                             <Icon name="shield" size={22} />
                           </div>
                           <p>
-                            The missing site-plan distance is supported by T-03. The attachment
-                            issue must remain a staff-review item until the original is inspected;
-                            presence alone does not prove the required detail is absent.
+                            The missing item is clear. The unreadable page needs a person to look at
+                            it.
                           </p>
                           <button className="text-button" onClick={() => setSelectedDoc(3)}>
-                            Open unreadable attachment evidence
+                            Open the unreadable page
                             <Icon name="external" size={13} />
                           </button>
                           <button
@@ -684,13 +681,9 @@ export default function App() {
                           >
                             <Icon name={unreadableReviewed ? 'check' : 'clock'} size={15} />
                             {unreadableReviewed
-                              ? 'Review of unreadable original confirmed'
-                              : 'Confirm review of unreadable original'}
+                              ? 'Checked'
+                              : 'Mark the page as checked'}
                           </button>
-                          <p className="staff-review-caption">
-                            Confirms that staff inspected the original and determined a readable
-                            replacement should be requested. This records demo judgment only.
-                          </p>
                           <button
                             className="primary-button"
                             disabled={!canDraftRequest}
@@ -700,20 +693,18 @@ export default function App() {
                             }}
                           >
                             <Icon name="message" size={15} />
-                            Prepare applicant request
+                            Draft message to applicant
                           </button>
                           {!unreadableReviewed && (
                             <div className="gate-warning">
-                              <strong>Draft blocked:</strong> staff has not confirmed review of the
-                              unreadable original.
+                              Check the unreadable page first.
                             </div>
                           )}
                           {unreadableReviewed && !requestDrafted && (
                             <div className="gate-ready">
                               <Icon name="check" size={14} />
                               <span>
-                                Staff review recorded. The ledger finding remains unresolved until a
-                                readable replacement is loaded.
+                                Checked. You can draft the message now.
                               </span>
                             </div>
                           )}
@@ -722,32 +713,24 @@ export default function App() {
                               <div className="draft-only-banner">
                                 <Icon name="message" size={16} />
                                 <div>
-                                  <strong>Draft only · Not sent</strong>
-                                  <span>
-                                    Technician review required before any applicant contact
-                                  </span>
+                                  <strong>Draft, not sent</strong>
+                                  <span>Review it before sending</span>
                                 </div>
                               </div>
                               <ol className="draft-request-list">
                                 <li>
                                   <span>1</span>
                                   <div>
-                                    <strong>Show the rear property-line distance</strong>
-                                    <p>
-                                      Provide a corrected site plan showing the distance from the
-                                      proposed deck to the rear property line.
-                                    </p>
+                                    <strong>Show the distance to the back property line</strong>
+                                    <p>Send a new site plan with this distance.</p>
                                     <small>Demo requirement T-03</small>
                                   </div>
                                 </li>
                                 <li>
                                   <span>2</span>
                                   <div>
-                                    <strong>Replace the unreadable ledger attachment</strong>
-                                    <p>
-                                      Provide a readable replacement for Ledger_detail_scan.pdf,
-                                      sheet D1.
-                                    </p>
+                                    <strong>Send a clearer ledger drawing</strong>
+                                    <p>The current copy cannot be read.</p>
                                     <small>Demo requirement T-04</small>
                                   </div>
                                 </li>
@@ -763,7 +746,7 @@ export default function App() {
                                   )
                                 }}
                               >
-                                Load corrected submission
+                                Show the applicant's new documents
                                 <Icon name="arrow" size={14} />
                               </button>
                             </div>
@@ -773,18 +756,14 @@ export default function App() {
                         <section className="card corrected-summary-card">
                           <div className="section-title">
                             <div>
-                              <div className="eyebrow">Short intake summary</div>
-                              <h2>Correction review complete</h2>
+                              <div className="eyebrow">Summary</div>
+                              <h2>Ready for the plans examiner</h2>
                             </div>
                           </div>
                           <p>
-                            Test case DEMO-0248 proposes an uncovered 12′ × 16′ rear deck at a
-                            one-family dwelling. The corrected site plan shows a 22′-0″ rear
-                            property-line distance, and the replacement ledger detail is readable.
-                            The four test intake requirements are evidenced. Recommend
-                            technician-confirmed intake and handoff to Residential building plans
-                            examiner (demo). Official zoning, code, approval, denial, and routing
-                            decisions remain with authorized staff.
+                            A 12 by 16 foot rear deck. The new site plan shows the distance, and the
+                            new ledger drawing is clear. All 4 checklist items are in. Next: the
+                            plans examiner. Only staff can approve.
                           </p>
                         </section>
                       )}
@@ -833,21 +812,21 @@ export default function App() {
                         <div className="eyebrow">Current action</div>
                         <h2>
                           {submission === 'corrected'
-                            ? 'Recommendation prepared.'
+                            ? 'Ready to hand off.'
                             : unreadableReviewed
-                              ? 'Staff review recorded.'
-                              : 'Applicant contact blocked.'}
+                              ? 'Page checked.'
+                              : 'Check the unreadable page.'}
                         </h2>
                         <p>
                           {submission === 'corrected'
-                            ? 'The short summary cites the corrected evidence and limits the recommendation.'
+                            ? 'Send it to the plans examiner.'
                             : unreadableReviewed
-                              ? 'A focused draft may now request the missing detail and readable replacement.'
-                              : 'Inspect the unreadable original before preparing any applicant request.'}
+                              ? 'Draft the message to the applicant.'
+                              : 'Then you can message the applicant.'}
                         </p>
                         <div className="no-action">
                           <Icon name="shield" size={12} />
-                          Nothing is sent or routed automatically.
+                          Nothing is sent automatically.
                         </div>
                       </section>
                       <details className="card workspace-tools">
@@ -855,7 +834,7 @@ export default function App() {
                           Workspace tools
                           <Icon name="chevron" size={16} />
                         </summary>
-                        <p>Download the current result or restart the fictional case.</p>
+                        <p>Download or restart the demo.</p>
                         <div>
                           <button
                             className="secondary-button"
@@ -891,7 +870,7 @@ export default function App() {
                   <div className="section-title">
                     <div>
                       <h2>Submission documents</h2>
-                      <p>Inspect evidence before making an intake finding.</p>
+                      <p>All documents in this application.</p>
                     </div>
                     <button className="primary-button" onClick={() => uploadRef.current?.click()}>
                       <Icon name="plus" size={16} />
@@ -939,9 +918,7 @@ export default function App() {
                     `${d.name} ${d.file}`.toLowerCase().includes(search.toLowerCase()),
                   ) && <p className="empty-state">No documents match “{search}”.</p>}
                   <div className="source-warning">
-                    These are illustrative text extracts, not actual uploaded PDFs. The scenario
-                    switches from the initial packet to its corrected replacement set. Added files
-                    stay in this browser session and do not change the test findings.
+                    Sample documents for the demo. Files you add stay in this browser only.
                   </div>
                 </section>
               )}
@@ -989,9 +966,7 @@ export default function App() {
                     ))}
                   </div>
                   <div className="source-warning">
-                    The initial missing-item request is supported by T-03. The unreadable attachment
-                    is not treated as missing until staff confirms the original cannot be reviewed.
-                    No verified live case stage is available.
+                    Demo history. Not a real City record.
                   </div>
                   <button
                     className="text-button"

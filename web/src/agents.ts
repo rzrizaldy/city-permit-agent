@@ -1,17 +1,18 @@
-// Agent team for the Ready-Check demo, shown as a Jira-style board: each agent has its own card,
-// and the work for DEMO-0248 is a set of tickets the agents and the technician pick up.
-// Fictional case. Model choices are the team's proposal, not a measured benchmark.
+// Agent team for the Ready-Check demo, shown as a simple task board: each helper has its own
+// box, and the work on DEMO-0248 is a list of tasks. Plain words only: the audience is permit
+// staff, not engineers. Fictional case. Model choices are the team's proposal.
 
 export type Kind = 'harness' | 'agent' | 'person'
 export type Agent = {
   name: string
+  /** One short line under the name. */
   sub: string
+  /** Which model runs it, shown only on the "How the agents work" page. */
+  model?: string
   kind: Kind
   initials: string
   color: string
   job: string
-  tools: string[]
-  cannot?: string
 }
 
 export const AGENT_ORDER = ['orch', 'reader', 'sorter', 'checker', 'gate', 'drafter', 'staff'] as const
@@ -19,284 +20,253 @@ export type AgentKey = (typeof AGENT_ORDER)[number]
 
 export const AGENTS: Record<AgentKey, Agent> = {
   orch: {
-    name: 'Orchestrator',
-    sub: 'Harness code, no model',
+    name: 'Coordinator',
+    sub: 'Automatic',
     kind: 'harness',
-    initials: 'OR',
+    initials: 'CO',
     color: '#4f5d70',
-    job: 'Opens the run, hands each ticket to the right agent, checks every answer against its format and logs every call.',
-    tools: ['route_to_staff()', 'send_email()'],
-    cannot: 'Cannot send an email for Residential or Commercial without staff approval.',
+    job: 'Passes the work from one helper to the next and keeps a record.',
   },
   reader: {
     name: 'Reader',
-    sub: 'Claude Sonnet 5.5',
+    sub: 'AI helper',
+    model: 'Claude Sonnet 5.5',
     kind: 'agent',
     initials: 'RE',
     color: '#2f6fbf',
-    job: 'Reads every PDF and drawing. Sends scanned pages through OCR and never guesses at an unreadable sheet.',
-    tools: ['ocr_pdf()'],
+    job: 'Reads every document. Says so when a page is unreadable.',
   },
   sorter: {
     name: 'Sorter',
-    sub: 'Claude Haiku 5.5',
+    sub: 'AI helper',
+    model: 'Claude Haiku 5.5',
     kind: 'agent',
     initials: 'SO',
     color: '#2b8a7e',
-    job: 'Sets the permit type and risk tier. Looks up the zoning district.',
-    tools: ['zoning_lookup()'],
+    job: 'Works out the permit type and zoning.',
   },
   checker: {
     name: 'Checker',
-    sub: 'Claude Sonnet 5.5',
+    sub: 'AI helper',
+    model: 'Claude Sonnet 5.5',
     kind: 'agent',
     initials: 'CH',
     color: '#6b52b5',
-    job: 'Checks each requirement on the versioned checklist and cites the page it used.',
-    tools: ['get_checklist()', 'cite_evidence()'],
+    job: 'Checks the packet against the checklist and notes where each item is.',
   },
   gate: {
-    name: 'Policy gate',
-    sub: 'Fixed rules, no model',
+    name: 'Safety check',
+    sub: 'Fixed rules',
     kind: 'harness',
-    initials: 'PG',
+    initials: 'SC',
     color: '#7a8595',
-    job: 'Decides whether the agents may continue alone. Three fixed rules, no model.',
-    tools: [],
+    job: 'Decides if a person must look at the file. Uses fixed rules, not AI.',
   },
   drafter: {
-    name: 'Drafter',
-    sub: 'Claude Sonnet 5.5',
+    name: 'Writer',
+    sub: 'AI helper',
+    model: 'Claude Sonnet 5.5',
     kind: 'agent',
-    initials: 'DR',
+    initials: 'WR',
     color: '#3d5a99',
-    job: 'Fills an approved request template with the cited findings. Cannot write outside the template.',
-    tools: ['fill_template()'],
+    job: 'Drafts the message to the applicant from an approved template.',
   },
   staff: {
-    name: 'Technician',
-    sub: 'A person',
+    name: 'You',
+    sub: 'Technician',
     kind: 'person',
     initials: 'AT',
     color: '#b98a1c',
-    job: 'Reviews anything the gate stops, approves every applicant message for Residential and Commercial, and is the only one who can approve or issue.',
-    tools: [],
+    job: 'Reviews what the helpers flag, approves every message, and makes every decision.',
   },
 }
 
 export const GATE_RULES = [
-  'Every page was read clearly (confidence 0.85 or higher)',
-  'No structure, fire or zoning item in the file',
-  'The permit tier lets the agent email the applicant',
+  'Every page could be read',
+  'No structural, fire or zoning issues',
+  'The permit type allows an automatic email',
 ]
 
 export const GRID_ROWS = [
-  { key: 'read', label: 'Read and sort the file' },
+  { key: 'read', label: 'Read the file' },
   { key: 'check', label: 'Check what is missing' },
   { key: 'email', label: 'Email the applicant' },
   { key: 'risk', label: 'Structure, fire, zoning' },
-  { key: 'issue', label: 'Approve or issue' },
+  { key: 'issue', label: 'Approve the permit' },
 ] as const
 
 type Cell = [Kind | 'shared', string]
 export const TIERS: Record<string, { name: string; sub: string; grid: Record<string, Cell> }> = {
   ez: {
     name: 'EZ Permit',
-    sub: 'Routine, low risk',
+    sub: 'Low risk',
     grid: {
-      read: ['agent', 'Agent'],
-      check: ['agent', 'Agent'],
-      email: ['agent', 'Agent sends'],
-      risk: ['shared', 'Agent flags to staff'],
-      issue: ['person', 'Always a person'],
+      read: ['agent', 'AI'],
+      check: ['agent', 'AI'],
+      email: ['agent', 'AI'],
+      risk: ['shared', 'AI flags'],
+      issue: ['person', 'Person'],
     },
   },
   res: {
     name: 'Residential',
-    sub: 'Homes, decks, additions',
+    sub: 'Homes, decks',
     grid: {
-      read: ['agent', 'Agent'],
-      check: ['agent', 'Agent'],
-      email: ['shared', 'Staff approve first'],
-      risk: ['shared', 'Agent flags to examiner'],
-      issue: ['person', 'Always a person'],
+      read: ['agent', 'AI'],
+      check: ['agent', 'AI'],
+      email: ['shared', 'Person approves'],
+      risk: ['shared', 'AI flags'],
+      issue: ['person', 'Person'],
     },
   },
   com: {
     name: 'Commercial',
     sub: 'Larger buildings',
     grid: {
-      read: ['agent', 'Agent'],
-      check: ['shared', 'Agent, person confirms'],
-      email: ['shared', 'Staff approve first'],
-      risk: ['person', 'Examiner only'],
-      issue: ['person', 'Always a person'],
+      read: ['agent', 'AI'],
+      check: ['shared', 'Person confirms'],
+      email: ['shared', 'Person approves'],
+      risk: ['person', 'Person'],
+      issue: ['person', 'Person'],
     },
   },
 }
 
-/** One line in the activity feed: a tool call or a result. */
-export type Log = { call?: string; text: string; tone?: 'ok' | 'warn' | 'stop' }
+/** One line in the activity list. */
+export type Log = { text: string; tone?: 'ok' | 'warn' | 'stop' }
 export type Outcome = 'ok' | 'flag' | 'stop'
 export type Ticket = {
   key: string
   title: string
   agent: AgentKey
   type: 'task' | 'check' | 'gate' | 'review'
-  /** What the agent is doing while the ticket is in progress. */
+  /** Shown while the task is in progress. */
   doing: string
-  /** Result once done. */
+  /** Shown once the task is done. */
   result: string
   outcome: Outcome
   logs: Log[]
-  /** Short narration for present mode. */
+  /** One sentence for present mode. */
   narr: string
 }
 
 export type CaseState = { corrected: boolean; unreadableReviewed: boolean; requestDrafted: boolean }
 
-const T = (t: Ticket) => t
-
-/** All tickets for DEMO-0248 in run order, plus how many are done in the current case state. */
+/** All tasks for DEMO-0248 in order, plus how many are done in the current case state. */
 export function buildTickets({ corrected, unreadableReviewed, requestDrafted }: CaseState) {
   const tickets: Ticket[] = [
-    T({
+    {
       key: 'PI-101',
-      title: 'Open run for DEMO-0248',
+      title: 'Receive application',
       agent: 'orch',
       type: 'task',
-      doing: 'Receiving 4 files from OneStopPGH',
-      result: '4 files, 7 pages logged',
+      doing: 'Receiving files',
+      result: '4 documents received',
       outcome: 'ok',
-      logs: [
-        { call: 'new_application("DEMO-0248")', text: '4 files, 7 pages received from OneStopPGH' },
-      ],
-      narr: 'DEMO-0248 arrives from OneStopPGH. The orchestrator, plain code with no model, opens a run and starts the log.',
-    }),
-    T({
+      logs: [{ text: 'Received 4 documents.' }],
+      narr: 'A new application arrives with 4 documents.',
+    },
+    {
       key: 'PI-102',
-      title: 'Read 4 files and drawings',
+      title: 'Read documents',
       agent: 'reader',
       type: 'task',
-      doing: 'ocr_pdf("Ledger_detail_scan.pdf")',
-      result: '1 sheet unreadable (0.41)',
+      doing: 'Reading documents',
+      result: '1 page unreadable',
       outcome: 'flag',
-      logs: [
-        { call: 'read(4 files)', text: 'Application, deck plan and site plan read' },
-        { call: 'ocr_pdf("Ledger_detail_scan.pdf")', text: 'Confidence 0.41: labels not legible. Not guessing.', tone: 'warn' },
-      ],
-      narr: 'The Reader agent reads every file. The ledger scan comes back unreadable, so it says so instead of guessing.',
-    }),
-    T({
+      logs: [{ text: 'Read 4 documents. 1 page is unreadable.', tone: 'warn' }],
+      narr: 'The Reader reads every document and finds 1 page it cannot read.',
+    },
+    {
       key: 'PI-103',
-      title: 'Sort permit type and zoning',
+      title: 'Find permit type',
       agent: 'sorter',
       type: 'task',
-      doing: 'zoning_lookup("1842 Beechview Ave")',
-      result: 'Residential, new deck',
+      doing: 'Finding permit type',
+      result: 'Residential deck',
       outcome: 'ok',
-      logs: [
-        { call: 'classify()', text: 'Residential building permit, new deck' },
-        { call: 'zoning_lookup("1842 Beechview Ave")', text: 'R1D-M (demo value)' },
-      ],
-      narr: 'The Sorter agent, a smaller and cheaper model, sets the permit type and risk tier and looks up zoning.',
-    }),
-    T({
+      logs: [{ text: 'Residential deck. Zoning found.' }],
+      narr: 'The Sorter finds the permit type: a residential deck.',
+    },
+    {
       key: 'PI-104',
-      title: 'Check requirements T-01 to T-04',
+      title: 'Check checklist',
       agent: 'checker',
       type: 'check',
-      doing: 'cite_evidence("T-03")',
-      result: '2 found, 1 missing, 1 needs staff',
+      doing: 'Checking 4 items',
+      result: '1 item missing',
       outcome: 'flag',
-      logs: [
-        { call: 'get_checklist("Residential deck, demo")', text: '4 requirements loaded' },
-        { call: 'cite_evidence("T-03")', text: 'Site_plan_v1.pdf p. 1: rear distance not shown', tone: 'warn' },
-        { text: '2 found, 1 missing (T-03), 1 needs staff (T-04). Ledger is structural.', tone: 'warn' },
-      ],
-      narr: 'The Checker agent checks T-01 to T-04 and cites the page for each finding. One item is missing and one needs a person.',
-    }),
-    T({
+      logs: [{ text: '2 of 4 items found. 1 missing, 1 needs a person.', tone: 'warn' }],
+      narr: 'The Checker finds 1 missing item and 1 that needs a person.',
+    },
+    {
       key: 'PI-105',
-      title: 'Policy gate: may agents continue alone?',
+      title: 'Safety check',
       agent: 'gate',
       type: 'gate',
-      doing: 'Evaluating 3 fixed rules',
-      result: 'No: 3 of 3 rules fail',
+      doing: 'Applying the rules',
+      result: 'Sent to you',
       outcome: 'stop',
-      logs: [
-        { call: 'evaluate(results)', text: 'No: unreadable sheet, structural detail, Residential tier', tone: 'stop' },
-        { call: 'route_to_staff(reasons)', text: 'Run paused. Technician assigned.', tone: 'stop' },
-      ],
-      narr: 'A fixed rule, not a model, decides. All three rules fail, so the agents stop and a technician takes over.',
-    }),
-    T({
+      logs: [{ text: 'A person must review. Sent to you.', tone: 'stop' }],
+      narr: 'The safety check stops the helpers and sends the file to you.',
+    },
+    {
       key: 'PI-106',
-      title: 'Review the unreadable ledger original',
+      title: 'Look at unreadable page',
       agent: 'staff',
       type: 'review',
-      doing: 'Waiting for the technician',
-      result: 'Replacement required',
+      doing: 'Waiting for you',
+      result: 'New copy needed',
       outcome: 'ok',
-      logs: [{ text: 'Technician reviewed Ledger_detail_scan.pdf: ask for a readable copy' }],
-      narr: 'The technician opens the unreadable original and decides a replacement is needed. That judgment stays with a person.',
-    }),
-    T({
+      logs: [{ text: 'Asked for a new copy.' }],
+      narr: 'You look at the unreadable page and decide to ask for a new copy.',
+    },
+    {
       key: 'PI-107',
-      title: 'Draft applicant request (T-03, T-04)',
+      title: 'Draft message to applicant',
       agent: 'drafter',
       type: 'task',
-      doing: 'fill_template("correction_request")',
-      result: 'Draft ready, not sent',
+      doing: 'Writing draft',
+      result: 'Draft ready',
       outcome: 'ok',
-      logs: [
-        { call: 'fill_template("correction_request")', text: 'Draft cites T-03 and T-04' },
-        { text: 'Draft sent to the technician for review. Nothing sent to the applicant.' },
-      ],
-      narr: 'The technician asks for a request. The Drafter agent fills the approved template, and the draft goes back to the technician.',
-    }),
-    T({
+      logs: [{ text: 'Draft ready for you. Not sent.' }],
+      narr: 'The Writer drafts a message to the applicant. Nothing is sent yet.',
+    },
+    {
       key: 'PI-108',
-      title: 'Approve and send the request',
+      title: 'Approve and send message',
       agent: 'staff',
       type: 'review',
-      doing: 'Waiting for the technician',
-      result: 'Approved and sent',
+      doing: 'Waiting for you',
+      result: 'Sent',
       outcome: 'ok',
-      logs: [
-        { text: 'Technician approved the draft' },
-        { call: 'send_email(draft)', text: 'Demo: nothing is actually sent' },
-      ],
-      narr: 'The technician approves the request. Only then does the orchestrator send it.',
-    }),
-    T({
+      logs: [{ text: 'Message approved and sent.' }],
+      narr: 'You approve the message, and only then is it sent.',
+    },
+    {
       key: 'PI-109',
-      title: 'Re-check corrected submission',
+      title: 'Check new documents',
       agent: 'checker',
       type: 'check',
-      doing: 'cite_evidence("T-03", "T-04")',
-      result: '4 of 4 found',
+      doing: 'Checking new documents',
+      result: 'All 4 items found',
       outcome: 'ok',
-      logs: [
-        { call: 'read(Site_plan_v2.pdf, Ledger_detail_v2.pdf)', text: '2 new files, all readable' },
-        { call: 'cite_evidence("T-03")', text: 'Site_plan_v2.pdf p. 1: 22 ft rear distance' },
-        { text: '4 of 4 found. Ledger is still structural, so it goes to the examiner.' },
-      ],
-      narr: 'The applicant sends a corrected site plan and a readable ledger detail. The agents re-check only the new files: 4 of 4 found.',
-    }),
-    T({
+      logs: [{ text: 'All 4 items found.' }],
+      narr: 'The applicant sends new documents. All 4 items are now found.',
+    },
+    {
       key: 'PI-110',
-      title: 'Confirm intake and hand off to examiner',
+      title: 'Send to plan reviewer',
       agent: 'staff',
       type: 'review',
-      doing: 'Waiting for the technician',
-      result: 'Handed off',
+      doing: 'Waiting for you',
+      result: 'Sent to reviewer',
       outcome: 'ok',
-      logs: [{ text: 'Technician confirmed intake. Residential plans examiner assigned (demo).' }],
-      narr: 'The technician confirms intake and hands off to the plans examiner. Approving or issuing is always a person.',
-    }),
+      logs: [{ text: 'Sent to the plan reviewer.' }],
+      narr: 'You confirm the file and send it to the plan reviewer.',
+    },
   ]
-  // How far the live case has got: tickets before this index are done.
+  // How far the live case has got: tasks before this index are done.
   const done = corrected ? 9 : requestDrafted ? 7 : unreadableReviewed ? 6 : 5
   return { tickets, done }
 }
@@ -304,34 +274,25 @@ export function buildTickets({ corrected, unreadableReviewed, requestDrafted }: 
 export type TicketStatus = 'todo' | 'working' | 'needs' | 'done'
 
 /**
- * Status of each ticket. `step` replays the run: tickets before it are done and the one at it is
- * in progress. With no step, the board shows the live case: the next ticket waits on a person.
+ * Status of each task. `step` replays the run: tasks before it are done and the one at it is
+ * in progress. With no step, the board shows the live case: the next task waits on a person.
  */
 export function ticketStatuses(tickets: Ticket[], done: number, step: number | null): TicketStatus[] {
+  const at = step !== null && step < done ? step : done
   return tickets.map((t, i) => {
-    if (step !== null && step < done) {
-      if (i < step) return 'done'
-      if (i === step) return t.agent === 'staff' ? 'needs' : 'working'
-      return 'todo'
-    }
-    if (i < done) return 'done'
-    if (i === done) return t.agent === 'staff' ? 'needs' : 'working'
+    if (i < at) return 'done'
+    if (i === at) return t.agent === 'staff' ? 'needs' : 'working'
     return 'todo'
   })
 }
 
-export type AgentStatus = 'working' | 'needs' | 'done' | 'flagged' | 'stopped' | 'idle'
+export type AgentStatus = 'working' | 'needs' | 'done' | 'problem' | 'waiting'
 
 export function agentStatus(key: AgentKey, tickets: Ticket[], st: TicketStatus[]) {
   const mine = tickets.map((t, i) => ({ t, s: st[i] })).filter((x) => x.t.agent === key)
   const active = mine.find((x) => x.s === 'working' || x.s === 'needs')
-  if (active)
-    return { status: active.s as AgentStatus, line: active.s === 'needs' ? active.t.title : active.t.doing, ticket: active.t }
+  if (active) return { status: active.s as AgentStatus, line: active.s === 'needs' ? active.t.title : active.t.doing }
   const last = [...mine].reverse().find((x) => x.s === 'done')
-  if (last) {
-    const status: AgentStatus = last.t.outcome === 'stop' ? 'stopped' : last.t.outcome === 'flag' ? 'flagged' : 'done'
-    return { status, line: last.t.result, ticket: last.t }
-  }
-  const next = mine[0]
-  return { status: 'idle' as AgentStatus, line: next ? `Next: ${next.t.title}` : 'Nothing assigned', ticket: next?.t }
+  if (last) return { status: (last.t.outcome === 'ok' ? 'done' : 'problem') as AgentStatus, line: last.t.result }
+  return { status: 'waiting' as AgentStatus, line: '' }
 }

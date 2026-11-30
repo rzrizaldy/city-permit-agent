@@ -79,8 +79,7 @@ export function JourneyNav({
       </nav>
       <div className="journey-footnote">
         <Mark type="shield" size={12} />
-        Selecting a stage explores its workspace; it does not advance the permit. Humans still
-        decide.
+        Viewing a stage does not change the permit.
       </div>
     </details>
   )

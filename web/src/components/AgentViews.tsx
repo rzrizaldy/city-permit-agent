@@ -2,17 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Bot,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   CircleDot,
   Hand,
   Lock,
-  OctagonX,
   Play,
   Presentation,
-  ShieldCheck,
   TriangleAlert,
   User,
   X,
@@ -33,15 +30,14 @@ const STATUS_LABEL: Record<AgentStatus, string> = {
   working: 'Working',
   needs: 'Needs you',
   done: 'Done',
-  flagged: 'Done, flagged',
-  stopped: 'Stopped the run',
-  idle: 'Idle',
+  problem: 'Found a problem',
+  waiting: 'Waiting',
 }
 
 const COLUMNS: { key: TicketStatus; label: string }[] = [
   { key: 'todo', label: 'To do' },
-  { key: 'working', label: 'Agent working' },
-  { key: 'needs', label: 'Needs technician' },
+  { key: 'working', label: 'In progress' },
+  { key: 'needs', label: 'Needs you' },
   { key: 'done', label: 'Done' },
 ]
 
@@ -55,19 +51,18 @@ function Avatar({ agent, size = 'md' }: { agent: AgentKey; size?: 'sm' | 'md' })
 }
 
 function StatusIcon({ s }: { s: AgentStatus }) {
-  const size = 13
   if (s === 'working') return <span className="pulse-dot" />
-  if (s === 'needs') return <Hand size={size} />
-  if (s === 'stopped') return <OctagonX size={size} />
-  if (s === 'flagged') return <TriangleAlert size={size} />
-  if (s === 'done') return <CheckCircle2 size={size} />
-  return <CircleDot size={size} />
+  if (s === 'needs') return <Hand size={13} />
+  if (s === 'problem') return <TriangleAlert size={13} />
+  if (s === 'done') return <CheckCircle2 size={13} />
+  return <CircleDot size={13} />
 }
 
-/** One box per agent, coloured by what it is doing right now. */
+/** One box per helper, coloured by what it is doing right now. */
 function Squad({ tickets, st }: { tickets: Ticket[]; st: TicketStatus[] }) {
+  const done = st.filter((s) => s === 'done').length
   return (
-    <div className="squad" role="list" aria-label="Agent team status">
+    <div className="squad" role="list" aria-label="Who is working">
       {AGENT_ORDER.map((k) => {
         const A = AGENTS[k]
         const { status, line } = agentStatus(k, tickets, st)
@@ -84,57 +79,40 @@ function Squad({ tickets, st }: { tickets: Ticket[]; st: TicketStatus[] }) {
               <StatusIcon s={status} />
               {STATUS_LABEL[status]}
             </span>
-            <p className={status === 'working' ? 'sc-line mono' : 'sc-line'}>{line}</p>
+            {line && <p className="sc-line">{line}</p>}
           </div>
         )
       })}
-      <RunCard st={st} />
-    </div>
-  )
-}
-
-/** Fills the last slot of the agent grid: how far the run has got. */
-function RunCard({ st }: { st: TicketStatus[] }) {
-  const n = (k: TicketStatus) => st.filter((s) => s === k).length
-  const done = n('done')
-  return (
-    <div className="squad-card run-card" role="listitem">
-      <div className="sc-name">
-        <strong>Run DEMO-0248</strong>
-        <small>
-          {done} of {st.length} tickets done
-        </small>
-      </div>
-      <div className="run-bar" aria-hidden="true">
-        {st.map((s, i) => (
-          <i key={i} className={`rb-${s}`} />
-        ))}
-      </div>
-      <div className="run-counts">
-        <span className="s-working">{n('working')} working</span>
-        <span className="s-needs">{n('needs')} needs you</span>
+      <div className="squad-card run-card" role="listitem">
+        <div className="sc-name">
+          <strong>Progress</strong>
+          <small>
+            {done} of {st.length} tasks done
+          </small>
+        </div>
+        <div className="run-bar" aria-hidden="true">
+          {st.map((s, i) => (
+            <i key={i} className={`rb-${s}`} />
+          ))}
+        </div>
       </div>
     </div>
   )
 }
 
 function TicketCard({ t, s }: { t: Ticket; s: TicketStatus }) {
-  const A = AGENTS[t.agent]
-  const line = s === 'done' ? t.result : s === 'working' ? t.doing : s === 'needs' ? 'Waiting on the technician' : ''
+  const line = s === 'done' ? t.result : s === 'working' ? t.doing : ''
+  const problem = s === 'done' && t.outcome !== 'ok'
   return (
-    <article className={`ticket tk-${s} tko-${t.outcome}`}>
-      <div className="tk-top">
+    <article className={`ticket tk-${s}${problem ? ' tk-problem' : ''}`}>
+      <h4>
         <span className={`tk-type ty-${t.type}`} aria-hidden="true" />
-        <span className="tk-key">{t.key}</span>
-        {s === 'done' && t.outcome === 'stop' && <span className="tk-flag stop">Stopped</span>}
-        {s === 'done' && t.outcome === 'flag' && <span className="tk-flag warn">Flagged</span>}
-      </div>
-      <h4>{t.title}</h4>
-      {line && <p className={s === 'working' ? 'mono' : ''}>{line}</p>}
+        {t.title}
+      </h4>
+      {line && <p>{line}</p>}
       <div className="tk-foot">
         <Avatar agent={t.agent} size="sm" />
-        <span>{A.name}</span>
-        {A.kind !== 'person' && <Bot size={13} className="tk-bot" aria-label="Agent" />}
+        <span>{AGENTS[t.agent].name}</span>
       </div>
     </article>
   )
@@ -155,7 +133,6 @@ function Board({ tickets, st }: { tickets: Ticket[]; st: TicketStatus[] }) {
               {items.map(({ t, s }) => (
                 <TicketCard key={t.key} t={t} s={s} />
               ))}
-              {!items.length && <div className="kb-empty">Nothing here</div>}
             </div>
           </div>
         )
@@ -164,46 +141,36 @@ function Board({ tickets, st }: { tickets: Ticket[]; st: TicketStatus[] }) {
   )
 }
 
-/** Running log of what each agent did, newest at the bottom. */
+/** What happened so far, newest at the bottom. */
 function Feed({ tickets, st }: { tickets: Ticket[]; st: TicketStatus[] }) {
-  const end = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const shown = tickets.map((t, i) => ({ t, s: st[i] })).filter((x) => x.s !== 'todo')
   useEffect(() => {
-    const el = end.current?.parentElement
-    if (el) el.scrollTop = el.scrollHeight
-  }, [shown.length, st])
+    if (list.current) list.current.scrollTop = list.current.scrollHeight
+  }, [st])
   return (
-    <aside className="feed" aria-label="Agent activity">
-      <div className="feed-head">
-        <span>Activity</span>
-        <span className="live">
-          <i />
-          Live
-        </span>
-      </div>
-      <div className="feed-list">
+    <aside className="feed" aria-label="Activity">
+      <div className="feed-head">Activity</div>
+      <div className="feed-list" ref={list}>
         {shown.map(({ t, s }) => (
           <div className={`fd-item fd-${s}`} key={t.key}>
             <Avatar agent={t.agent} size="sm" />
             <div>
-              <div className="fd-who">
-                <strong>{AGENTS[t.agent].name}</strong>
-                <span>{t.key}</span>
-              </div>
+              <strong>{AGENTS[t.agent].name}</strong>
               {s === 'needs' ? (
-                <p className="fd-wait">Waiting on the technician: {t.title.toLowerCase()}</p>
+                <p className="fd-wait">Waiting for you: {t.title.toLowerCase()}</p>
+              ) : s === 'working' ? (
+                <p className="fd-run">{t.doing}...</p>
               ) : (
-                (s === 'working' ? t.logs.slice(0, 1) : t.logs).map((l, i) => (
-                  <div className={`fd-log ${l.tone || ''}`} key={i}>
-                    {l.call && <code>{l.call}</code>}
-                    <span>{s === 'working' ? 'Running...' : l.text}</span>
-                  </div>
+                t.logs.map((l, i) => (
+                  <p className={`fd-log ${l.tone || ''}`} key={i}>
+                    {l.text}
+                  </p>
                 ))
               )}
             </div>
           </div>
         ))}
-        <div ref={end} />
       </div>
     </aside>
   )
@@ -212,7 +179,7 @@ function Feed({ tickets, st }: { tickets: Ticket[]; st: TicketStatus[] }) {
 function Legend() {
   return (
     <div className="board-legend">
-      {(['working', 'needs', 'done', 'flagged', 'stopped', 'idle'] as AgentStatus[]).map((s) => (
+      {(['working', 'needs', 'done', 'problem', 'waiting'] as AgentStatus[]).map((s) => (
         <span key={s} className={`sc-status s-${s}`}>
           <StatusIcon s={s} />
           {STATUS_LABEL[s]}
@@ -222,7 +189,7 @@ function Legend() {
   )
 }
 
-/** Agent run tab: a Jira-style board for DEMO-0248 with replay and a present mode. */
+/** Agent board tab for DEMO-0248, with replay and present mode. */
 export function AgentRun({
   state,
   presentOnLoad,
@@ -241,7 +208,7 @@ export function AgentRun({
   const [present, setPresent] = useState(false)
   const timer = useRef<number | null>(null)
   const st = useMemo(() => ticketStatuses(tickets, done, step), [tickets, done, step])
-  const last = done // the live view is one step past the last done ticket
+  const last = done
 
   const stop = () => {
     if (timer.current) window.clearInterval(timer.current)
@@ -257,7 +224,7 @@ export function AgentRun({
         setStep(null)
         stop()
       } else setStep(i)
-    }, 1500)
+    }, 1400)
   }
   const startPresent = () => {
     stop()
@@ -283,8 +250,7 @@ export function AgentRun({
 
   const go = (d: number) =>
     setStep((s) => {
-      const cur = s === null ? last : s
-      const next = Math.max(0, Math.min(last, cur + d))
+      const next = Math.max(0, Math.min(last, (s === null ? last : s) + d))
       return next >= last ? null : next
     })
   useEffect(() => {
@@ -309,10 +275,6 @@ export function AgentRun({
 
   const pos = step === null ? last : step
   const capTicket = tickets[pos]
-  const working = st.filter((s) => s === 'working').length
-  const needs = st.filter((s) => s === 'needs').length
-  const doneCount = st.filter((s) => s === 'done').length
-
   const body = (
     <>
       <Squad tickets={tickets} st={st} />
@@ -327,17 +289,8 @@ export function AgentRun({
     return (
       <div className="present-overlay" role="dialog" aria-modal="true" aria-label="Agent board, present mode">
         <div className="present-head">
-          <div>
-            <span className="eyebrow">DEMO-0248 · 1842 Beechview Avenue · Residential deck</span>
-            <h2>Agent team board</h2>
-          </div>
-          <div className="run-summary">
-            <span className="s-working">{working} working</span>
-            <span className="s-needs">{needs} needs technician</span>
-            <span className="s-done">
-              {doneCount} of {tickets.length} done
-            </span>
-          </div>
+          <span className="eyebrow">1842 Beechview Avenue · Deck permit</span>
+          <h2>Who is working on this application</h2>
         </div>
         <div className="present-body">{body}</div>
         <div className="caption-bar" aria-live="polite">
@@ -345,10 +298,8 @@ export function AgentRun({
             <ChevronLeft size={20} />
           </button>
           <div className="cap-body">
-            <b>
-              {capTicket ? `${capTicket.key} · ${AGENTS[capTicket.agent].name}` : 'All done'}
-            </b>
-            <p>{capTicket ? capTicket.narr : 'Every ticket is done.'}</p>
+            <b>{capTicket ? AGENTS[capTicket.agent].name : 'Done'}</b>
+            <p>{capTicket ? capTicket.narr : 'All tasks are done.'}</p>
           </div>
           <span className="cap-step">
             {pos + 1} / {last + 1}
@@ -368,17 +319,13 @@ export function AgentRun({
     <section className="card agent-board">
       <div className="section-title">
         <div>
-          <div className="eyebrow">Agent run · DEMO-0248</div>
-          <h2>Agent team board</h2>
-          <p>
-            Each agent has its own box. The colour shows who is working, who is done and who is
-            waiting. The board follows this case as you work it in Intake Review.
-          </p>
+          <h2>Who is working on this application</h2>
+          <p>Each box is a helper. The colour shows what it is doing.</p>
         </div>
         <div className="run-actions">
           <button className="secondary-button" onClick={replay}>
             <Play size={15} />
-            Replay run
+            Replay
           </button>
           <button className="primary-button" onClick={startPresent}>
             <Presentation size={15} />
@@ -388,10 +335,7 @@ export function AgentRun({
       </div>
       {body}
       <Legend />
-      <div className="source-warning">
-        Fictional case. Model choices are the team&rsquo;s proposal, not a measured benchmark. No
-        model is called and nothing is sent by this demo.
-      </div>
+      <p className="demo-note">Demo with a made-up case. Nothing is sent.</p>
     </section>
   )
 }
@@ -426,18 +370,13 @@ export function TierGrid() {
   )
 }
 
-/** "How the agents work" page: the team as cards, the gate and the tiers. */
+/** "How the agents work" page: one card per helper, then the risk tiers. */
 export function AgentsPage({ onWatch }: { onWatch: (present: boolean) => void }) {
   return (
     <>
       <div className="page-heading">
-        <div className="eyebrow">PLI workspace · System</div>
         <h1>How the agents work</h1>
-        <p>
-          A team of narrow agents, each with its own short tool list. An orchestrator hands out the
-          work, a fixed-rule gate decides when a technician must step in, and no agent can approve
-          or issue.
-        </p>
+        <p>AI helpers do the routine work. You make every decision.</p>
       </div>
       <div className="roster">
         {AGENT_ORDER.map((k) => {
@@ -450,18 +389,8 @@ export function AgentsPage({ onWatch }: { onWatch: (present: boolean) => void })
                   <strong>{A.name}</strong>
                   <small>{A.sub}</small>
                 </div>
-                <span className={`kind k-${A.kind}`}>
-                  {A.kind === 'agent' ? 'Agent' : A.kind === 'person' ? 'Person' : 'Code'}
-                </span>
               </div>
               <p>{A.job}</p>
-              {A.tools.length > 0 && (
-                <div className="tool-list">
-                  {A.tools.map((t) => (
-                    <code key={t}>{t}</code>
-                  ))}
-                </div>
-              )}
               {k === 'gate' && (
                 <ol className="gate-rules">
                   {GATE_RULES.map((r, i) => (
@@ -472,6 +401,7 @@ export function AgentsPage({ onWatch }: { onWatch: (present: boolean) => void })
                   ))}
                 </ol>
               )}
+              {A.model && <small className="model">Runs on {A.model}</small>}
             </section>
           )
         })}
@@ -481,49 +411,21 @@ export function AgentsPage({ onWatch }: { onWatch: (present: boolean) => void })
               <Lock size={15} />
             </span>
             <div className="sc-name">
-              <strong>approve_permit()</strong>
-              <small>Not given to any agent</small>
+              <strong>No AI approvals</strong>
+              <small>By design</small>
             </div>
           </div>
-          <p>Approving or issuing is always a person. The harness has no tool for it.</p>
-          <div className="no-action">
-            <ShieldCheck size={14} />
-            Every agent call is logged.
-          </div>
+          <p>No helper can approve or issue a permit. Only a person can.</p>
         </section>
       </div>
       <section className="card tiers-card">
         <div className="section-title">
-          <div>
-            <div className="eyebrow">Risk tiers</div>
-            <h2>Higher risk, more human review</h2>
-          </div>
+          <h2>Higher risk, more human review</h2>
         </div>
         <TierGrid />
-        <div className="tg-key">
-          <span>
-            <i className="c-agent" />
-            Agent
-          </span>
-          <span>
-            <i className="c-shared" />
-            Agent, then a person
-          </span>
-          <span>
-            <i className="c-person" />
-            Person only
-          </span>
-        </div>
       </section>
       <section className="card watch-card">
-        <div>
-          <div className="eyebrow">See it on a case</div>
-          <h2>Watch DEMO-0248 on the agent board</h2>
-          <p>
-            A Residential deck with a missing site-plan distance and an unreadable ledger scan. The
-            agents stop at the gate and a technician takes over.
-          </p>
-        </div>
+        <h2>See it on a sample case</h2>
         <div className="run-actions">
           <button className="secondary-button" onClick={() => onWatch(false)}>
             Open agent board
