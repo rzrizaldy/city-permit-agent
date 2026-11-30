@@ -3,62 +3,41 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import Image from 'next/image'
+import {
+  ArrowRight,
+  Check,
+  Clock,
+  Download,
+  FileText,
+  MessageSquareText,
+  Plus,
+  ShieldCheck,
+  Upload,
+  Video,
+  X,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { iconSize } from './icon-size'
 import { stages, buildCloseoutDraft, canRecordFinding, summarizeShots } from '../workflow'
 import type { CloseoutTask } from '../workflow'
 
-function Mark({ type, size = 18 }: { type: string; size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {type === 'document' ? (
-        <>
-          <path d="M14 3H5v18h14V8l-5-5Z" />
-          <path d="M14 3v5h5M8 12h8m-8 4h6" />
-        </>
-      ) : type === 'comments' ? (
-        <>
-          <path d="M21 15H8l-5 5V4h18v11Z" />
-          <path d="M7 8h10m-10 3h7" />
-        </>
-      ) : type === 'shield' ? (
-        <>
-          <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z" />
-          <path d="m8 12 3 3 5-6" />
-        </>
-      ) : type === 'video' ? (
-        <>
-          <rect x="3" y="5" width="13" height="14" rx="2" />
-          <path d="m16 10 5-3v10l-5-3" />
-        </>
-      ) : type === 'check' ? (
-        <path d="m5 12 4 4L19 6" />
-      ) : type === 'plus' ? (
-        <path d="M12 5v14M5 12h14" />
-      ) : type === 'arrow' ? (
-        <path d="M4 12h16m-6-6 6 6-6 6" />
-      ) : type === 'upload' ? (
-        <path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5" />
-      ) : type === 'close' ? (
-        <path d="m6 6 12 12M6 18 18 6" />
-      ) : type === 'download' ? (
-        <path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4" />
-      ) : (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v5l3 2" />
-        </>
-      )}
-    </svg>
-  )
+const marks = {
+  document: FileText,
+  comments: MessageSquareText,
+  shield: ShieldCheck,
+  video: Video,
+  check: Check,
+  plus: Plus,
+  arrow: ArrowRight,
+  upload: Upload,
+  close: X,
+  download: Download,
+  clock: Clock,
+} satisfies Record<string, LucideIcon>
+
+function Mark({ type, size = 16 }: { type: string; size?: number }) {
+  const Glyph = marks[type as keyof typeof marks] ?? Clock
+  return <Glyph size={iconSize(size)} strokeWidth={1.75} aria-hidden="true" />
 }
 
 export function JourneyNav({
@@ -78,7 +57,7 @@ export function JourneyNav({
         <Mark type="arrow" size={15} />
       </summary>
       <div className="journey-caption">
-        <span>FROM PACKET TO HANDOFF</span>
+        <span>From packet to handoff</span>
         <span>Select a stage to see its staff action and outcome</span>
       </div>
       <nav className="journey-steps" aria-label="Select permit stage">
@@ -360,7 +339,7 @@ export function StageWorkspace({
       <div className="stage-toolbar">
         <div>
           <span className="eyebrow">
-            0{stage + 1} / {stages[stage].name.toUpperCase()}
+            Stage {stage + 1} · {stages[stage].name}
           </span>
           <h2>{stageCopy.title}</h2>
           <p>{stageCopy.description}</p>
@@ -377,7 +356,7 @@ export function StageWorkspace({
               <Mark type="clock" size={21} />
             </span>
             <div>
-              <div className="eyebrow">TECHNICIAN CLARIFICATION NEEDED</div>
+              <div className="eyebrow">Technician clarification needed</div>
               <h3>{stageCopy.next}</h3>
               <p>
                 {stage === 1
@@ -523,7 +502,7 @@ export function StageWorkspace({
                 </div>
                 <div className="mini-comparison">
                   <div>
-                    <span>PREVIOUS PACKET · JUN 5</span>
+                    <span>Previous packet · Jun 5</span>
                     <p>Deck dimensions and covering not stated.</p>
                     <button className="text-button" onClick={() => onOpenDocument(3)}>
                       Read original request
@@ -531,7 +510,7 @@ export function StageWorkspace({
                     </button>
                   </div>
                   <div>
-                    <span>REVISED PACKET · JUN 12</span>
+                    <span>Revised packet · Jun 12</span>
                     <p>Dimensions and uncovered scope supplied. New height conflict identified.</p>
                     <button className="text-button" onClick={() => onOpenDocument(1)}>
                       Read revised drawings
@@ -1202,7 +1181,7 @@ export function StageWorkspace({
             </p>
           </section>
           <section className="card stage-card">
-            <div className="eyebrow">QUESTIONS FOR STAFF</div>
+            <div className="eyebrow">Questions for staff</div>
             <h3 className="stage-question">
               {stage === 1
                 ? 'What still needs clarification?'
@@ -1276,7 +1255,7 @@ export function StageWorkspace({
           >
             <div className="modal-heading">
               <div>
-                <div className="eyebrow">LOCAL FILE · NOT ANALYZED</div>
+                <div className="eyebrow">Local file · Not analyzed</div>
                 <h2 id="file-preview-title">{preview.file.name}</h2>
               </div>
               <button

@@ -1,55 +1,15 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Pittsburgh Permit Intake</title>
-  <meta name="description" content="Demo intake workspace for the Permit Intake Agent: a staff queue, case review, and a step-by-step view of the agent team." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23102237'/%3E%3Cpath d='M8 24V13M12.5 24V8M17 24V11M21.5 24V15M6 24.5h20' stroke='%23e7bc56' stroke-width='2.6'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
-</head>
-<body>
-  <aside class="sidebar" aria-label="Workspace">
-    <a class="brand" href="#/" aria-label="Pittsburgh Permit Intake, home">
-      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M7 28V15M12.5 28V7M18 28V12M23.5 28V17M28 28V21M4 28.5h27" stroke="#e7bc56" stroke-width="3" fill="none"/></svg>
-      <span><b>PITTSBURGH</b><small>PERMIT INTAKE</small></span>
-    </a>
-    <div class="ws"><span>PLI WORKSPACE</span><span class="pilot">PILOT</span></div>
-    <nav class="nav">
-      <a href="#/" data-nav="queue" data-icon="folder">Intake queue <span class="cnt" id="queue-count"></span></a>
-      <a href="#/agents" data-nav="agents" data-icon="agents">How the agents work</a>
-      <a href="#/library" data-nav="library" data-icon="book">Requirements library</a>
-    </nav>
-    <div class="side-sec">TODAY'S APPLICATIONS</div>
-    <div class="side-case" id="side-case"></div>
-    <div class="side-note">
-      <span data-icon="shield"></span>
-      <div><b>Built to support your judgment.</b>Agents pre-check and draft. Every approval stays with staff.</div>
-    </div>
-    <div class="user"><span class="av">AT</span><span><b>Application technician</b><small>Permits, Licenses &amp; Inspections</small></span></div>
-  </aside>
-
-  <div class="main">
-    <header class="topbar">
-      <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
-      <span class="demo-chip">DEMO WORKSPACE</span>
-    </header>
-    <main id="view" class="view"></main>
-  </div>
-
-  <div class="caption" aria-live="polite">
-    <button class="btn icon dark" id="cap-prev" data-icon="chevron" aria-label="Previous step"></button>
-    <div class="cap-body"><b id="cap-title"></b><p id="cap-text"></p></div>
-    <span id="cap-step" class="cap-step"></span>
-    <button class="btn icon gold" id="cap-next" data-icon="chevron" aria-label="Next step"></button>
-    <button class="btn dark sm" id="cap-exit">Exit</button>
-  </div>
-  <div class="toast" id="toast" role="status" hidden></div>
-
-  <script src="data.js"></script>
-  <script src="app.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pittsburgh Permit Intake</title>
+    <meta name="description" content="Demo Ready-Check workspace for Pittsburgh permit intake, with a view of the agent team behind it. Fictional case, not a City record." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23102237'/%3E%3Cpath d='M8 24V13M12.5 24V8M17 24V11M21.5 24V15M6 24.5h20' stroke='%23e7bc56' stroke-width='2.6'/%3E%3C/svg%3E" />
+    <script type="module" crossorigin src="./assets/index-B2jkjCxC.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Bpw_gtZm.css">
+  </head>
+  <body class="min-h-screen bg-white text-zinc-950 antialiased">
+    <div id="root"></div>
+  </body>
 </html>

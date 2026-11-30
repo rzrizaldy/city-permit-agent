@@ -1,0 +1,690 @@
+/* Agent views added on top of the Figma Make workspace: agent run sequence, system map,
+   tier grid and present mode. Uses the Make palette (navy #102237 / #1b344e, gold #e7bc56). */
+:root {
+  --a-ink: #102237;
+  --a-primary: #1b344e;
+  --a-muted: #667385;
+  --a-line: #e4e7ec;
+  --a-agent: #eef2f8;
+  --a-banner: #f0f2f5;
+  --a-red: #b3443a;
+  --a-gold-ink: #8a5a12;
+  --a-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+.agent-run-card,
+.agents-map,
+.agents-parts,
+.agents-side > .card,
+.watch-card {
+  padding: 24px;
+}
+.agent-run-card .section-title,
+.watch-card {
+  align-items: flex-start;
+}
+.agent-run-card .section-title p {
+  max-width: 72ch;
+  line-height: 1.5;
+}
+.agent-run-card .eyebrow,
+.agents-side .eyebrow,
+.watch-card .eyebrow {
+  color: #8a94a2;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.run-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.run-actions .primary-button {
+  display: inline-flex;
+}
+
+/* ---------- sequence diagram ---------- */
+.seq-wrap {
+  margin-top: 20px;
+  overflow: auto;
+  border: 1px solid var(--a-line);
+  border-radius: 8px;
+  background: #fcfdfe;
+  max-height: 78vh;
+}
+.seq {
+  display: block;
+  font-family: 'DM Sans', sans-serif;
+  overflow: visible;
+}
+.seq-inner {
+  min-width: 100%;
+  margin: 0 auto;
+}
+.seq-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fcfdfe;
+  border-bottom: 1px solid var(--a-line);
+}
+.seq-head .seq {
+  overflow: hidden;
+}
+.sq-harness {
+  fill: #f6f8fb;
+  stroke: #7f91a7;
+  stroke-width: 1.4;
+  stroke-dasharray: 8 6;
+}
+.sq-harness-l {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  fill: var(--a-muted);
+  font-weight: 700;
+}
+.sq-sep {
+  stroke: #e9edf2;
+}
+.sq-stepn {
+  font-family: 'Manrope', sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  fill: var(--a-gold-ink);
+}
+.sq-stept {
+  font-family: 'Manrope', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  fill: var(--a-ink);
+}
+.sq-life {
+  stroke: #c9d1dc;
+  stroke-dasharray: 4 5;
+}
+.sq-life.k-person {
+  stroke: #e0c27a;
+}
+.sq-head rect {
+  fill: var(--a-agent);
+  stroke: var(--a-primary);
+  stroke-width: 1.3;
+}
+.sq-head.k-harness rect {
+  fill: #fff;
+  stroke: #7f91a7;
+  stroke-dasharray: 5 4;
+}
+.sq-head.k-person rect {
+  fill: #fdf3d8;
+  stroke: #c9a04a;
+}
+.sq-head.k-system rect {
+  fill: var(--a-banner);
+  stroke: #b3bcc8;
+}
+.sq-hn {
+  font-family: 'Manrope', sans-serif;
+  font-weight: 700;
+  font-size: 12.5px;
+  fill: var(--a-ink);
+}
+.sq-hs {
+  font-size: 10.5px;
+  fill: var(--a-muted);
+}
+.sq-msg path {
+  fill: none;
+  stroke: var(--a-primary);
+  stroke-width: 1.6;
+}
+.sq-msg.ret path {
+  stroke-dasharray: 5 4;
+  stroke: #7f91a7;
+}
+.sq-msg.human path {
+  stroke: #b98a1c;
+}
+.sq-msg.pend path {
+  stroke: #d9b462;
+  stroke-dasharray: 3 4;
+}
+.sq-msg.bad path {
+  stroke: var(--a-red);
+}
+.sq-l {
+  font-family: var(--a-mono);
+  font-size: 11.5px;
+  fill: var(--a-ink);
+  paint-order: stroke;
+  stroke: #fcfdfe;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.sq-msg.ret .sq-l {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  fill: #4b5767;
+}
+.sq-msg.bad .sq-l {
+  fill: var(--a-red);
+}
+.sq-msg.human .sq-l,
+.sq-msg.pend .sq-l {
+  fill: var(--a-gold-ink);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600;
+  font-size: 12px;
+}
+.sq-n {
+  font-size: 11px;
+  fill: var(--a-muted);
+  paint-order: stroke;
+  stroke: #fcfdfe;
+  stroke-width: 4px;
+}
+.sq-pend-box {
+  fill: #fdf3d8;
+  stroke: #c9a04a;
+  animation: sq-pulse 1.4s ease-in-out infinite;
+}
+@keyframes sq-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+.mk-n {
+  fill: var(--a-primary);
+}
+.mk-r {
+  fill: #7f91a7;
+}
+.mk-p {
+  fill: #b98a1c;
+}
+.mk-b {
+  fill: var(--a-red);
+}
+.seq .sq-hidden {
+  opacity: 0;
+}
+.seq .sq-msg,
+.seq .sq-step {
+  transition: opacity 0.35s;
+}
+.seq-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 13px;
+  color: var(--a-muted);
+  margin-top: 12px;
+}
+.seq-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.lg {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.lg.agent {
+  background: var(--a-agent);
+  border: 1px solid var(--a-primary);
+}
+.lg.harness {
+  background: #fff;
+  border: 1px dashed #7f91a7;
+}
+.lg.person {
+  background: #fdf3d8;
+  border: 1px solid #c9a04a;
+}
+.lg.bad {
+  height: 2px;
+  background: var(--a-red);
+}
+
+/* ---------- present mode ---------- */
+.present-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 24px 0;
+}
+.present-overlay .seq-wrap {
+  flex: 1;
+  max-height: none;
+  margin: 0;
+  border: 0;
+}
+.present-overlay .seq-inner {
+  margin: 0 auto;
+}
+body.presenting {
+  overflow: hidden;
+}
+.caption-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 -24px;
+  background: #102237;
+  color: #fff;
+  padding: 16px 28px;
+}
+.cap-body {
+  flex: 1;
+  min-width: 0;
+}
+.cap-body b {
+  font-family: 'Manrope', sans-serif;
+  color: #e7bc56;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.cap-body p {
+  margin: 2px 0 0;
+  font-size: 19px;
+  line-height: 1.35;
+}
+.cap-step {
+  font-family: var(--a-mono);
+  color: #7f91a7;
+}
+.cap-btn,
+.cap-exit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #1b344e;
+  color: #fff;
+  border: 1px solid #293a4d;
+}
+.cap-btn.gold {
+  background: #e7bc56;
+  color: #102237;
+  border-color: #e7bc56;
+}
+.cap-exit {
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+/* ---------- How the agents work ---------- */
+.agents-map {
+  margin-top: 24px;
+}
+.sys-wrap {
+  overflow-x: auto;
+}
+.sys {
+  display: block;
+  width: 100%;
+  min-width: 860px;
+  height: auto;
+  font-family: 'DM Sans', sans-serif;
+}
+.sys-hl {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  fill: var(--a-muted);
+  font-weight: 700;
+}
+.sys-hr {
+  font-size: 11.5px;
+  fill: var(--a-muted);
+}
+.sys-node rect {
+  fill: var(--a-agent);
+  stroke: var(--a-primary);
+  stroke-width: 1.3;
+}
+.sys-node.harness rect {
+  fill: #fff;
+  stroke: #7f91a7;
+  stroke-dasharray: 5 4;
+}
+.sys-node.person rect {
+  fill: #fdf3d8;
+  stroke: #c9a04a;
+}
+.sys-node.system rect {
+  fill: var(--a-banner);
+  stroke: #b3bcc8;
+}
+.sys-n {
+  font-family: 'Manrope', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  fill: var(--a-ink);
+}
+.sys-s {
+  font-size: 11.5px;
+  fill: var(--a-muted);
+}
+.sys-t {
+  font-family: var(--a-mono);
+  font-size: 11px;
+  fill: var(--a-primary);
+}
+.sys-e {
+  fill: none;
+  stroke: var(--a-primary);
+  stroke-width: 1.4;
+}
+.sys-e.g {
+  stroke: #b98a1c;
+}
+.sys-el {
+  font-size: 11.5px;
+  fill: var(--a-muted);
+}
+.sys-el.g {
+  fill: var(--a-gold-ink);
+  font-weight: 600;
+}
+.agents-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 24px;
+  align-items: start;
+}
+.agents-side {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.parts-table {
+  margin-top: 12px;
+  font-size: 14px;
+}
+.parts-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 0.9fr);
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--a-line);
+  line-height: 1.45;
+  color: #4f5d70;
+}
+.parts-head {
+  border-top: 0;
+  padding-top: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8a94a2;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.parts-row strong {
+  display: block;
+  color: #2b394d;
+}
+.kind {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--a-agent);
+  color: var(--a-primary);
+}
+.kind.k-harness {
+  background: #fff;
+  border: 1px dashed #7f91a7;
+  color: var(--a-muted);
+}
+.kind.k-person {
+  background: #fdf3d8;
+  color: var(--a-gold-ink);
+}
+.mono {
+  font-family: var(--a-mono);
+  font-size: 12.5px;
+  color: var(--a-primary);
+}
+.parts-row .mono {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.parts-row.blocked {
+  background: #faeeee;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 4px;
+  border-top: 0;
+  color: var(--a-red);
+}
+.parts-row.blocked .mono {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  color: var(--a-red);
+}
+.gate-rules {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  color: #4f5d70;
+}
+.gate-rules li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  line-height: 1.45;
+}
+.gate-rules li span {
+  flex: 0 0 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #102237;
+  color: #e7bc56;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.agents-side .no-action {
+  justify-content: flex-start;
+}
+.tgrid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  margin-top: 14px;
+}
+.tg-head,
+.tg-row {
+  display: grid;
+  grid-template-columns: 112px repeat(var(--cols), minmax(0, 1fr));
+  gap: 4px;
+}
+.tg-head span {
+  font-weight: 700;
+  color: var(--a-ink);
+  font-family: 'Manrope', sans-serif;
+  padding: 0 4px 6px;
+  font-size: 13px;
+  text-align: center;
+}
+.tg-head small {
+  display: block;
+  color: var(--a-muted);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 400;
+  font-size: 11.5px;
+}
+.tg-head .tg-this small {
+  color: var(--a-gold-ink);
+  font-weight: 600;
+}
+.tg-l {
+  font-weight: 600;
+  color: var(--a-ink);
+  padding: 7px 4px 7px 0;
+  line-height: 1.3;
+}
+.tg-c {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 7px 6px;
+  border-radius: 4px;
+  line-height: 1.25;
+}
+.c-agent {
+  background: #1b344e;
+  color: #fff;
+}
+.c-shared {
+  background: var(--a-agent);
+  color: var(--a-ink);
+}
+.c-person {
+  background: #f3d98f;
+  color: var(--a-ink);
+}
+.tg-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--a-muted);
+}
+.tg-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tg-key i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.watch-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 24px 0 40px;
+}
+.watch-card h2 {
+  font-size: 18px;
+  font-weight: 750;
+  color: #2b394d;
+}
+.watch-card p {
+  color: #667385;
+  margin-top: 4px;
+  max-width: 64ch;
+}
+
+@media (max-width: 1150px) {
+  .agents-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .agent-run-card,
+  .agents-map,
+  .agents-parts,
+  .agents-side > .card,
+  .watch-card {
+    padding: 16px;
+  }
+  .agent-run-card .section-title,
+  .watch-card {
+    flex-direction: column;
+  }
+  .parts-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .parts-head {
+    display: none;
+  }
+  .tg-head,
+  .tg-row {
+    grid-template-columns: 84px repeat(var(--cols), minmax(0, 1fr));
+    font-size: 12px;
+  }
+  .caption-bar {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+  .cap-body {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .cap-body p {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sq-pend-box {
+    animation: none;
+  }
+  .seq .sq-msg,
+  .seq .sq-step {
+    transition: none;
+  }
+}
+/* Four tabs on a phone: let the tab row scroll sideways instead of widening the page. */
+@media (max-width: 700px) {
+  .tabs {
+    min-width: 0;
+  }
+  .tabs > div {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs .tab.active:after {
+    bottom: 0;
+  }
+  .tabs > div::-webkit-scrollbar {
+    display: none;
+  }
+}
+/* Phone fixes for the Make layout: its early 700px rules are overridden by base rules later
+   in styles.css, so restate them here (this file loads last). */
+@media (max-width: 700px) {
+  .scenario-steps,
+  .priority-finding-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .finding-meta > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .finding-meta button {
+    text-align: left;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+}

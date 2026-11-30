@@ -1,7 +1,28 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  ChevronRight,
+  CircleAlert,
+  CircleHelp,
+  Clock,
+  Download,
+  ExternalLink,
+  FileText,
+  Folder,
+  LayoutGrid,
+  MessageSquare,
+  Plus,
+  Search,
+  ShieldCheck,
+  Upload,
+  X,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { iconSize } from './icon-size'
 import { JourneyNav, StageWorkspace } from './PermitJourney'
 import {
   canPrepareApplicantRequest,
@@ -9,122 +30,40 @@ import {
   getLedgerFindingStatus,
 } from '../workflow'
 
-type IconName =
-  | 'grid'
-  | 'folder'
-  | 'book'
-  | 'chevron'
-  | 'arrow'
-  | 'check'
-  | 'clock'
-  | 'file'
-  | 'upload'
-  | 'external'
-  | 'close'
-  | 'search'
-  | 'plus'
-  | 'help'
-  | 'shield'
-  | 'message'
-  | 'download'
+const icons = {
+  grid: LayoutGrid,
+  folder: Folder,
+  book: BookOpen,
+  chevron: ChevronRight,
+  arrow: ArrowRight,
+  check: Check,
+  clock: Clock,
+  file: FileText,
+  upload: Upload,
+  external: ExternalLink,
+  close: X,
+  search: Search,
+  plus: Plus,
+  help: CircleHelp,
+  shield: ShieldCheck,
+  message: MessageSquare,
+  download: Download,
+  alert: CircleAlert,
+} satisfies Record<string, LucideIcon>
+
+type IconName = keyof typeof icons
+
 function Icon({
   name,
-  size = 18,
-  ...props
+  size = 16,
+  className,
 }: {
   name: IconName
   size?: number
   className?: string
 }) {
-  const paths: Record<IconName, ReactNode> = {
-    grid: (
-      <>
-        <rect x="3" y="3" width="7" height="7" rx="1.5" />
-        <rect x="14" y="3" width="7" height="7" rx="1.5" />
-        <rect x="3" y="14" width="7" height="7" rx="1.5" />
-        <rect x="14" y="14" width="7" height="7" rx="1.5" />
-      </>
-    ),
-    folder: (
-      <path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
-    ),
-    book: (
-      <>
-        <path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1Z" />
-        <path d="M12 5v15" />
-      </>
-    ),
-    chevron: <path d="m9 5 7 7-7 7" />,
-    arrow: (
-      <>
-        <path d="M4 12h16m-6-6 6 6-6 6" />
-      </>
-    ),
-    check: <path d="m5 12 4 4L19 6" />,
-    clock: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
-      </>
-    ),
-    file: (
-      <>
-        <path d="M14 2H5v20h14V7l-5-5Z" />
-        <path d="M14 2v6h5M8 13h8m-8 4h6" />
-      </>
-    ),
-    upload: (
-      <>
-        <path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6" />
-      </>
-    ),
-    external: (
-      <>
-        <path d="M14 3h7v7m0-7L10 14M10 3H3v18h18v-7" />
-      </>
-    ),
-    close: <path d="m6 6 12 12M6 18 18 6" />,
-    search: (
-      <>
-        <circle cx="10" cy="10" r="7" />
-        <path d="m15 15 6 6" />
-      </>
-    ),
-    plus: <path d="M12 5v14M5 12h14" />,
-    help: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M9 8a3 3 0 0 1 6 0c0 3-3 2-3 5m0 3v1" />
-      </>
-    ),
-    shield: (
-      <>
-        <path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6l9-4Z" />
-        <path d="m8 12 3 3 5-6" />
-      </>
-    ),
-    message: <path d="M21 15a3 3 0 0 1-3 3H8l-5 4V5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10Z" />,
-    download: (
-      <>
-        <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
-      </>
-    ),
-  }
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      {paths[name]}
-    </svg>
-  )
+  const Glyph = icons[name]
+  return <Glyph size={iconSize(size)} strokeWidth={1.75} className={className} aria-hidden="true" />
 }
 
 const initialDocuments = [
@@ -215,16 +154,15 @@ const initialReviewItems = [
     requirement: testRequirements.plan,
   },
   {
-    title: 'Missing rear property-line distance',
-    detail:
-      'Missing: the site plan does not show the distance from the deck to the rear property line.',
+    title: 'Rear property-line distance not shown',
+    detail: 'The site plan does not show the distance from the deck to the rear property line.',
     status: 'Missing',
     source: 'Site_plan_v1.pdf, p. 1',
     doc: 2,
     requirement: testRequirements.site,
   },
   {
-    title: 'Unreadable ledger attachment',
+    title: 'Ledger attachment can’t be read',
     detail: 'The attachment is present, but labels and dimensions cannot be read.',
     status: 'Needs staff review',
     source: 'Ledger_detail_scan.pdf, sheet D1',
@@ -256,7 +194,7 @@ const correctedReviewItems = initialReviewItems.map((item, index) =>
 
 export default function App() {
   const [stage, setStage] = useState(0)
-  const [tab, setTab] = useState('Intake review')
+  const [tab, setTab] = useState('Intake Review')
   const [view, setView] = useState('workspace')
   const [modal, setModal] = useState<'sources' | 'review' | 'help' | 'status' | null>(null)
   const [selectedDoc, setSelectedDoc] = useState<number | null>(null)
@@ -298,7 +236,7 @@ export default function App() {
     setRequestDrafted(false)
     setSelectedDoc(null)
     setExtraDocs([])
-    setTab('Intake review')
+    setTab('Intake Review')
     toast('Sample case reset to the original packet. Applicant drafting is blocked again.')
   }
   return (
@@ -323,7 +261,7 @@ export default function App() {
           </div>
         </a>
         <div className="workspace-label">
-          PLI WORKSPACE <span>PILOT</span>
+          PLI workspace <span>Pilot</span>
         </div>
         <nav>
           <button
@@ -343,12 +281,12 @@ export default function App() {
           </button>
         </nav>
         <div className="sidebar-case">
-          <div className="eyebrow">CURRENT APPLICATION</div>
+          <div className="eyebrow">Current application</div>
           <button
             onClick={() => {
               setView('workspace')
               setStage(0)
-              setTab('Intake review')
+              setTab('Intake Review')
             }}
           >
             <span className="case-dot" />
@@ -389,7 +327,7 @@ export default function App() {
             <strong>DEMO-0248</strong>
           </div>
           <div className="topbar-right">
-            <span className="demo-pill">DEMO WORKSPACE</span>
+            <span className="demo-pill">Demo workspace</span>
             <button className="icon-button" aria-label="Help" onClick={() => setModal('help')}>
               <Icon name="help" />
             </button>
@@ -399,7 +337,7 @@ export default function App() {
           {view === 'library' && (
             <>
               <div className="page-heading">
-                <div className="eyebrow">REFERENCE DESK</div>
+                <div className="eyebrow">Reference desk</div>
                 <h1>Requirements library</h1>
                 <p>Official sources come first. Applicability is confirmed by a technician.</p>
               </div>
@@ -433,7 +371,7 @@ export default function App() {
           <div hidden={view !== 'workspace'}>
             <div className="page-heading">
               <div className="heading-top">
-                <div className="eyebrow">RESIDENTIAL DECK · READY-CHECK WORKSPACE</div>
+                <div className="eyebrow">Residential deck · Ready-Check workspace</div>
                 <span className="case-type">
                   <span />
                   Resubmission
@@ -473,13 +411,13 @@ export default function App() {
               stage={stage}
               onChange={(next) => {
                 setStage(next)
-                setTab('Intake review')
+                setTab('Intake Review')
               }}
             />
             <div className="submit-workspace" hidden={stage !== 0}>
               <div className="tabs">
                 <div>
-                  {['Intake review', 'Documents', 'Submission history'].map((t) => (
+                  {['Intake Review', 'Documents', 'Submission history'].map((t) => (
                     <button
                       key={t}
                       className={tab === t ? 'tab active' : 'tab'}
@@ -496,15 +434,9 @@ export default function App() {
                   Technician workspace
                 </span>
               </div>
-              {tab === 'Intake review' && (
+              {tab === 'Intake Review' && (
                 <>
                   <section className="card scenario-card" aria-label="Ready-Check workflow">
-                    <div className="scenario-card-heading">
-                      <div>
-                        <span className="eyebrow">READY-CHECK WORKFLOW</span>
-                        <strong>Review evidence → resolve issues → hand off</strong>
-                      </div>
-                    </div>
                     <div className="scenario-steps">
                       <span
                         className={
@@ -544,7 +476,7 @@ export default function App() {
                     <div className="priority-findings-heading">
                       <div>
                         <span className="eyebrow">
-                          {submission === 'corrected' ? 'OUTCOME' : 'WHAT NEEDS ATTENTION'}
+                          {submission === 'corrected' ? 'Outcome' : 'What needs attention'}
                         </span>
                         <h2 id="priority-findings-title">
                           {submission === 'corrected'
@@ -558,11 +490,26 @@ export default function App() {
                         {submission === 'corrected' ? '2 resolved' : '2 open'}
                       </span>
                     </div>
-                    <div className="checklist-legend">
-                      <span>
-                        <i className="legend-dot green" />
-                        {reviewItems.filter((item) => item.status === 'Found').length} of 4 checks
-                        passed
+                    <div className="check-meter">
+                      <div className="check-meter-bar" aria-hidden="true">
+                        {reviewItems.map((item) => (
+                          <span
+                            key={item.title}
+                            className={
+                              item.status === 'Found'
+                                ? 'passed'
+                                : item.status === 'Missing'
+                                  ? 'missing'
+                                  : 'review'
+                            }
+                          />
+                        ))}
+                      </div>
+                      <span className="check-meter-label">
+                        <strong>
+                          {reviewItems.filter((item) => item.status === 'Found').length} of 4
+                        </strong>{' '}
+                        checks passed
                       </span>
                       <span className="legend-note">Demo requirements · not City policy</span>
                       <button className="text-button" onClick={() => setModal('sources')}>
@@ -574,42 +521,66 @@ export default function App() {
                       {reviewItems.slice(2).map((item, index) => {
                         const isResolved = item.status === 'Found'
                         const isMissing = index === 0 && !isResolved
-                        const displayStatus = isResolved
+                        const ledgerStatus = getLedgerFindingStatus({
+                          corrected: submission === 'corrected',
+                          unreadableReviewed,
+                        })
+                        const tone = isResolved ? 'resolved' : isMissing ? 'missing' : 'unreadable'
+                        const badge = isResolved
                           ? 'Resolved'
                           : isMissing
                             ? 'Missing'
-                            : getLedgerFindingStatus({
-                                corrected: submission === 'corrected',
-                                unreadableReviewed,
-                              })
+                            : unreadableReviewed
+                              ? 'Replacement required'
+                              : 'Unreadable'
+                        const nextStep = isResolved
+                          ? 'None — evidence now meets the requirement.'
+                          : isMissing
+                            ? 'Request a corrected site plan from the applicant.'
+                            : unreadableReviewed
+                              ? 'Request a readable replacement sheet.'
+                              : 'Staff reviews the original before contacting the applicant.'
+                        const [requirementId, ...requirementText] = item.requirement
+                          .replace('Demo requirement ', '')
+                          .split(' · ')
                         return (
                           <article
-                            className={`priority-finding ${isResolved ? 'resolved' : isMissing ? 'missing' : 'unreadable'}`}
+                            className={`priority-finding ${tone}`}
                             key={item.title}
+                            aria-label={`${item.title}: ${isMissing || isResolved ? badge : ledgerStatus}`}
                           >
-                            <div className="priority-finding-title">
-                              <span
-                                className={`row-symbol ${isResolved ? 'found' : isMissing ? 'missing' : 'review'}`}
-                              >
+                            <div className="priority-finding-top">
+                              <span className={`finding-badge ${tone}`}>
                                 <Icon
-                                  name={isResolved ? 'check' : isMissing ? 'close' : 'clock'}
-                                  size={14}
+                                  name={isResolved ? 'check' : isMissing ? 'alert' : 'clock'}
+                                  size={12}
                                 />
+                                {badge}
                               </span>
-                              <div>
-                                <span className="priority-status">{displayStatus}</span>
-                                <h3>{item.title}</h3>
-                              </div>
+                              <span className="finding-id">{requirementId}</span>
                             </div>
+                            <h3>{item.title}</h3>
                             <p>{item.detail}</p>
-                            <div className="priority-evidence">
-                              <button onClick={() => setSelectedDoc(item.doc)}>
-                                <Icon name="file" size={13} />
-                                {item.source}
-                                <Icon name="external" size={11} />
-                              </button>
-                              <span>{item.requirement}</span>
-                            </div>
+                            <dl className="finding-meta">
+                              <div>
+                                <dt>Evidence</dt>
+                                <dd>
+                                  <button onClick={() => setSelectedDoc(item.doc)}>
+                                    <Icon name="file" size={13} />
+                                    {item.source}
+                                    <Icon name="external" size={11} />
+                                  </button>
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>Requirement</dt>
+                                <dd>{requirementText.join(' · ')}</dd>
+                              </div>
+                              <div className="finding-next">
+                                <dt>Next step</dt>
+                                <dd>{nextStep}</dd>
+                              </div>
+                            </dl>
                           </article>
                         )
                       })}
@@ -624,7 +595,7 @@ export default function App() {
                           <Icon name={submission === 'corrected' ? 'check' : 'clock'} size={22} />
                         </div>
                         <div>
-                          <div className="eyebrow">REVIEWER RECOMMENDATION</div>
+                          <div className="eyebrow">Reviewer recommendation</div>
                           <div className="recommendation-result">
                             <h2>{recommendation}</h2>
                             {submission === 'corrected' && (
@@ -654,7 +625,7 @@ export default function App() {
                         <section className="card review-gate-card">
                           <div className="section-title">
                             <div>
-                              <div className="eyebrow">STAFF GATE</div>
+                              <div className="eyebrow">Staff gate</div>
                               <h2>
                                 Review the unreadable attachment before contacting the applicant
                               </h2>
@@ -768,7 +739,7 @@ export default function App() {
                         <section className="card corrected-summary-card">
                           <div className="section-title">
                             <div>
-                              <div className="eyebrow">SHORT INTAKE SUMMARY</div>
+                              <div className="eyebrow">Short intake summary</div>
                               <h2>Correction review complete</h2>
                             </div>
                           </div>
@@ -825,7 +796,7 @@ export default function App() {
                         ))}
                       </section>
                       <section className="card next-step-card">
-                        <div className="eyebrow">CURRENT ACTION</div>
+                        <div className="eyebrow">Current action</div>
                         <h2>
                           {submission === 'corrected'
                             ? 'Recommendation prepared.'
@@ -846,7 +817,10 @@ export default function App() {
                         </div>
                       </section>
                       <details className="card workspace-tools">
-                        <summary>Workspace tools</summary>
+                        <summary>
+                          Workspace tools
+                          <Icon name="chevron" size={16} />
+                        </summary>
                         <p>Download the current result or restart the fictional case.</p>
                         <div>
                           <button
@@ -892,8 +866,8 @@ export default function App() {
                     />
                   </label>
                   <div className="document-table-head">
-                    <span>DOCUMENT</span>
-                    <span>ADDED</span>
+                    <span>Document</span>
+                    <span>Added</span>
                     <span />
                   </div>
                   {allDocs
@@ -941,9 +915,9 @@ export default function App() {
                   </div>
                   <div className="history-table">
                     <div className="history-row table-label">
-                      <span>REQUEST / FINDING</span>
-                      <span>PREVIOUS PACKET</span>
-                      <span>CURRENT PACKET</span>
+                      <span>Request / finding</span>
+                      <span>Previous packet</span>
+                      <span>Current packet</span>
                     </div>
                     {[
                       {
@@ -981,7 +955,7 @@ export default function App() {
                   <button
                     className="text-button"
                     onClick={() => {
-                      setTab('Intake review')
+                      setTab('Intake Review')
                       setSubmission('corrected')
                     }}
                   >
@@ -1064,7 +1038,7 @@ export default function App() {
             <div className="modal-heading">
               <div>
                 <div className="eyebrow">
-                  {selectedDoc !== null ? 'DOCUMENT EVIDENCE' : 'TECHNICIAN WORKSPACE'}
+                  {selectedDoc !== null ? 'Document evidence' : 'Technician workspace'}
                 </div>
                 <h2 id="modal-title">
                   {selectedDoc !== null
