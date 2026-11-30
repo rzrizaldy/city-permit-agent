@@ -8,15 +8,15 @@ A clickable demo of the Pittsburgh Ready-Check workspace for permit intake, and 
 
 The workspace is the team's latest Figma Make app (version 20), rebuilt as a static site. On top of it:
 
-- **Agent board tab** (next to Intake Review): a simple task board for DEMO-0248 in plain words, made for non-technical staff. Each helper (Coordinator, Reader, Sorter, Checker, Safety check, Writer, and You) has its own box coloured by status: blue Working, gold Needs you, green Done, orange Found a problem, grey Waiting. Tasks move across To do, In progress, Needs you and Done, with a short activity list on the right. It follows the case as you work it in Intake Review.
-- **How the agents work** (sidebar): one card per helper with its job (and which model runs it), the 3 safety-check rules, "No AI approvals", and the "Higher risk, more human review" tier grid.
-- The Make workspace text is shortened to plain language.
+- **Progress tab** (next to Intake Review): a simple task board for DEMO-0248 in plain words, made for non-technical staff. Each helper (Coordinator, Reader, Sorter, Checker, Safety check, Writer, and You) has its own box coloured by status: blue In progress, gold Waiting for you, green Completed, orange Issue found, grey Not started. Tasks move across To do, In progress, Waiting for you and Completed, with a short activity list on the right. It follows the case as you work it in Intake Review.
+- **How it works** (sidebar): 8 numbered steps with arrows, from the application arriving to the applicant being told, plus when staff step in, "AI never approves a permit", and the risk tier grid.
+- All wording is plain, everyday website language (no technical terms such as gate, routing or function names).
 - Everything else (layout of Intake Review, Documents, Submission history, the five-stage permit process, Requirements library) is the Make app as the team built it.
 
 ## Presenting
 
-- Go to **Agent board** and press **Present**, or open `?present=1`. Right and left arrow keys (or space) step through the run one task at a time, with captions. **Esc** leaves.
-- `?view=agents` opens the How the agents work page.
+- Go to **Progress** and press **Present**, or open `?present=1`. Right and left arrow keys (or space) step through the run one task at a time, with captions. **Esc** leaves.
+- `?view=agents` opens the How it works page.
 
 ## Honest limits
 

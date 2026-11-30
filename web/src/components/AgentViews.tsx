@@ -17,7 +17,6 @@ import {
 import {
   AGENTS,
   AGENT_ORDER,
-  GATE_RULES,
   GRID_ROWS,
   TIERS,
   agentStatus,
@@ -27,18 +26,18 @@ import {
 import type { AgentKey, AgentStatus, CaseState, Ticket, TicketStatus } from '../agents'
 
 const STATUS_LABEL: Record<AgentStatus, string> = {
-  working: 'Working',
-  needs: 'Needs you',
-  done: 'Done',
-  problem: 'Found a problem',
-  waiting: 'Waiting',
+  working: 'In progress',
+  needs: 'Waiting for you',
+  done: 'Completed',
+  problem: 'Issue found',
+  waiting: 'Not started',
 }
 
 const COLUMNS: { key: TicketStatus; label: string }[] = [
   { key: 'todo', label: 'To do' },
   { key: 'working', label: 'In progress' },
-  { key: 'needs', label: 'Needs you' },
-  { key: 'done', label: 'Done' },
+  { key: 'needs', label: 'Waiting for you' },
+  { key: 'done', label: 'Completed' },
 ]
 
 function Avatar({ agent, size = 'md' }: { agent: AgentKey; size?: 'sm' | 'md' }) {
@@ -87,7 +86,7 @@ function Squad({ tickets, st }: { tickets: Ticket[]; st: TicketStatus[] }) {
         <div className="sc-name">
           <strong>Progress</strong>
           <small>
-            {done} of {st.length} tasks done
+            {done} of {st.length} completed
           </small>
         </div>
         <div className="run-bar" aria-hidden="true">
@@ -150,7 +149,7 @@ function Feed({ tickets, st }: { tickets: Ticket[]; st: TicketStatus[] }) {
   }, [st])
   return (
     <aside className="feed" aria-label="Activity">
-      <div className="feed-head">Activity</div>
+      <div className="feed-head">Recent activity</div>
       <div className="feed-list" ref={list}>
         {shown.map(({ t, s }) => (
           <div className={`fd-item fd-${s}`} key={t.key}>
@@ -290,7 +289,7 @@ export function AgentRun({
       <div className="present-overlay" role="dialog" aria-modal="true" aria-label="Agent board, present mode">
         <div className="present-head">
           <span className="eyebrow">1842 Beechview Avenue · Deck permit</span>
-          <h2>Who is working on this application</h2>
+          <h2>Application progress</h2>
         </div>
         <div className="present-body">{body}</div>
         <div className="caption-bar" aria-live="polite">
@@ -319,8 +318,8 @@ export function AgentRun({
     <section className="card agent-board">
       <div className="section-title">
         <div>
-          <h2>Who is working on this application</h2>
-          <p>Each box is a helper. The colour shows what it is doing.</p>
+          <h2>Application progress</h2>
+          <p>Each box shows one helper and what it is doing.</p>
         </div>
         <div className="run-actions">
           <button className="secondary-button" onClick={replay}>
@@ -370,65 +369,84 @@ export function TierGrid() {
   )
 }
 
-/** "How the agents work" page: one card per helper, then the risk tiers. */
+type FlowStep = { title: string; who: string; tone: 'ai' | 'auto' | 'staff' | 'outside'; text: string; agent?: AgentKey }
+
+const FLOW: FlowStep[] = [
+  { title: 'Application arrives', who: 'Applicant', tone: 'outside', text: 'Sent through OneStopPGH.' },
+  { title: 'Reader', who: 'AI helper', tone: 'ai', agent: 'reader', text: 'Reads every document.' },
+  { title: 'Sorter', who: 'AI helper', tone: 'ai', agent: 'sorter', text: 'Finds the permit type.' },
+  { title: 'Checker', who: 'AI helper', tone: 'ai', agent: 'checker', text: 'Checks the checklist.' },
+  { title: 'Safety check', who: 'Fixed rules', tone: 'auto', agent: 'gate', text: 'Decides if staff must look.' },
+  { title: 'Writer', who: 'AI helper', tone: 'ai', agent: 'drafter', text: 'Drafts the message.' },
+  { title: 'You', who: 'Staff', tone: 'staff', agent: 'staff', text: 'Review, approve and send.' },
+  { title: 'Applicant is told', who: 'Applicant', tone: 'outside', text: 'Gets the message by email.' },
+]
+
+/** "How it works" page: numbered steps with arrows, then the risk tiers. */
 export function AgentsPage({ onWatch }: { onWatch: (present: boolean) => void }) {
   return (
     <>
       <div className="page-heading">
-        <h1>How the agents work</h1>
-        <p>AI helpers do the routine work. You make every decision.</p>
+        <h1>How it works</h1>
+        <p>AI helpers do the routine work. Staff make every decision.</p>
       </div>
-      <div className="roster">
-        {AGENT_ORDER.map((k) => {
-          const A = AGENTS[k]
-          return (
-            <section className={`card roster-card rk-${A.kind}`} key={k}>
+      <section className="card flow-card">
+        <ol className="flow">
+          {FLOW.map((f, i) => (
+            <li className={`flow-step ft-${f.tone}`} key={f.title}>
+              <span className="flow-num">{i + 1}</span>
               <div className="sc-top">
-                <Avatar agent={k} />
+                {f.agent ? (
+                  <Avatar agent={f.agent} />
+                ) : (
+                  <span className="av av-md outside" aria-hidden="true">
+                    <User size={15} />
+                  </span>
+                )}
                 <div className="sc-name">
-                  <strong>{A.name}</strong>
-                  <small>{A.sub}</small>
+                  <strong>{f.title}</strong>
+                  <small>{f.who}</small>
                 </div>
               </div>
-              <p>{A.job}</p>
-              {k === 'gate' && (
-                <ol className="gate-rules">
-                  {GATE_RULES.map((r, i) => (
-                    <li key={r}>
-                      <span>{i + 1}</span>
-                      {r}
-                    </li>
-                  ))}
-                </ol>
-              )}
-              {A.model && <small className="model">Runs on {A.model}</small>}
-            </section>
-          )
-        })}
-        <section className="card roster-card blocked">
-          <div className="sc-top">
-            <span className="av av-md lock">
-              <Lock size={15} />
-            </span>
-            <div className="sc-name">
-              <strong>No AI approvals</strong>
-              <small>By design</small>
-            </div>
+              <p>{f.text}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="flow-note">
+          <Avatar agent="orch" size="sm" />
+          The Coordinator passes the work from step to step and keeps a record.
+        </p>
+      </section>
+      <div className="flow-extras">
+        <section className="card">
+          <h2>When does staff step in?</h2>
+          <ul className="plain-list">
+            <li>A page cannot be read</li>
+            <li>There is a structural, fire or zoning issue</li>
+            <li>The permit type needs staff approval</li>
+          </ul>
+        </section>
+        <section className="card no-ai">
+          <span className="av av-md lock" aria-hidden="true">
+            <Lock size={15} />
+          </span>
+          <div>
+            <h2>AI never approves a permit</h2>
+            <p>Only staff can approve or issue a permit.</p>
           </div>
-          <p>No helper can approve or issue a permit. Only a person can.</p>
         </section>
       </div>
       <section className="card tiers-card">
         <div className="section-title">
-          <h2>Higher risk, more human review</h2>
+          <h2>Higher risk, more staff review</h2>
         </div>
         <TierGrid />
       </section>
       <section className="card watch-card">
-        <h2>See it on a sample case</h2>
+        <h2>See it on a sample application</h2>
         <div className="run-actions">
           <button className="secondary-button" onClick={() => onWatch(false)}>
-            Open agent board
+            View progress
           </button>
           <button className="primary-button" onClick={() => onWatch(true)}>
             <Presentation size={15} />

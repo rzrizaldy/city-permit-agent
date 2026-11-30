@@ -1,9 +1,9 @@
 export const stages = [
-  { name: 'Submit', action: 'Check the packet', icon: 'document' },
-  { name: 'Review', action: 'Turn comments into tasks', icon: 'comments' },
-  { name: 'Contractor', action: 'Record credential checks', icon: 'shield' },
-  { name: 'Inspections', action: 'Review inspection evidence', icon: 'video' },
-  { name: 'Complete', action: 'Prepare close-out', icon: 'check' },
+  { name: 'Submit', action: 'Check documents', icon: 'document' },
+  { name: 'Review', action: 'Fix review comments', icon: 'comments' },
+  { name: 'Contractor', action: 'Check contractor', icon: 'shield' },
+  { name: 'Inspections', action: 'Check inspection', icon: 'video' },
+  { name: 'Complete', action: 'Close the permit', icon: 'check' },
 ] as const
 
 export type CloseoutTask = {
@@ -46,12 +46,12 @@ export function canPrepareApplicantRequest({
 
 export function getIntakeRecommendation(statuses: string[]) {
   if (statuses.length > 0 && statuses.every((status) => status === 'Found')) {
-    return 'Ready for technician-confirmed intake'
+    return 'Ready for the next reviewer'
   }
   if (statuses.includes('Needs staff review')) {
-    return 'Hold applicant message for staff review'
+    return 'Waiting for your review'
   }
-  return 'Correction request may be prepared'
+  return 'Ask the applicant for changes'
 }
 
 export function getLedgerFindingStatus({
@@ -63,6 +63,6 @@ export function getLedgerFindingStatus({
 }) {
   if (corrected) return 'Resolved'
   return unreadableReviewed
-    ? 'Reviewed · replacement required'
-    : 'Unreadable · staff review required'
+    ? 'Checked · new copy needed'
+    : 'Unreadable · please review'
 }

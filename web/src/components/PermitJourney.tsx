@@ -52,13 +52,13 @@ export function JourneyNav({
       <summary>
         <span>
           <strong>Permit process</strong>
-          <small>Submit through close-out</small>
+          <small>From application to final approval</small>
         </span>
         <Mark type="arrow" size={15} />
       </summary>
       <div className="journey-caption">
-        <span>From packet to handoff</span>
-        <span>Select a stage to see its staff action and outcome</span>
+        <span>Permit steps</span>
+        <span>Click a step to see what to do</span>
       </div>
       <nav className="journey-steps" aria-label="Select permit stage">
         {stages.map((item, index) => (
@@ -221,7 +221,7 @@ export function StageWorkspace({
         })
         .catch(() => {
           if (!cancelled)
-            setTextPreview('File could not be read. Inspect the original before making a finding.')
+            setTextPreview('File could not be read.')
         })
     }
     const close = (event: KeyboardEvent) => {
@@ -252,25 +252,25 @@ export function StageWorkspace({
   const stageCopy = [
     { title: '', description: '', next: '' },
     {
-      title: 'Turn comments into a focused to-do list.',
-      description: 'Staff links each request to revision evidence and produces a clear handoff.',
-      next: 'Resolve staff questions before requesting another revision.',
+      title: 'Turn review comments into a to-do list.',
+      description: 'Track each comment until it is fixed.',
+      next: 'Answer open questions before asking for changes.',
     },
     {
-      title: 'Record the credential checks staff completed.',
-      description: 'Staff cites the source and evidence, producing a reviewable credential record.',
-      next: 'Confirm applicability and authoritative records before any permit claim.',
+      title: 'Check the contractor.',
+      description: 'Record the license, insurance and tax checks.',
+      next: 'Confirm which checks apply.',
     },
     {
-      title: 'Review whether required inspection evidence is visible.',
+      title: 'Check the inspection video.',
       description:
-        'Staff checks media against confirmed views and produces an evidence handoff—not an inspection result.',
-      next: 'Have an authorized inspector confirm the inspection method and readiness.',
+        'Make sure the needed views are clear. This is not the inspection result.',
+      next: 'Ask the inspector which views are needed.',
     },
     {
-      title: 'Prepare a clear close-out handoff.',
-      description: 'Staff records missing documents and owners, then produces a draft follow-up.',
-      next: 'Reconcile the official checklist and inspection record before close-out.',
+      title: 'Finish the permit.',
+      description: 'List what is still missing and send a reminder.',
+      next: 'Check the final checklist.',
     },
   ][stage]
 
@@ -284,7 +284,7 @@ export function StageWorkspace({
     const data = new FormData(event.currentTarget)
     if (['original', 'action', 'source'].some((field) => !String(data.get(field) || '').trim())) {
       notify(
-        'Enter the original comment, a specific action, and a source. Blank spaces do not establish a finding.',
+        'Fill in all three fields.',
       )
       return
     }
@@ -322,7 +322,7 @@ export function StageWorkspace({
         ? closeoutTasks
             .map(
               (item) =>
-                `${item.title}: ${item.complete ? 'Found — staff marked' : 'Needs technician review'}\nOwner: ${item.owner}\nStaff-entered official source: ${item.source}\nEvidence: ${item.evidence || 'Not supplied'}`,
+                `${item.title}: ${item.complete ? 'Received' : 'Pending'}\nOwner: ${item.owner}\nStaff-entered official source: ${item.source}\nEvidence: ${item.evidence || 'Not supplied'}`,
             )
             .join('\n\n')
         : 'No official close-out checklist supplied; required documents and owners need staff confirmation.'
@@ -330,7 +330,7 @@ export function StageWorkspace({
       `DEMO-0248-${stages[stage].name.toLowerCase()}-handoff.txt`,
       `DEMO ONLY — NOT A CITY RECORD\n${stages[stage].name.toUpperCase()} WORKSPACE\n\nRecommendation: Technician clarification needed. ${stageCopy.next}\n\n${content}\n\nSession files:\n${stageFiles.map((item) => item.file.name).join('\n') || 'None'}\n\nLive case stage, outstanding recorded action, assigned reviewer, and routing are unavailable. Staff-entered references have not been independently verified. No messages, notifications, permit claims, bookings, or case updates have been sent.`,
     )
-    notify('Stage handoff exported. No City record was changed.')
+    notify('Summary downloaded.')
   }
 
   return (
@@ -338,14 +338,14 @@ export function StageWorkspace({
       <div className="stage-toolbar">
         <div>
           <span className="eyebrow">
-            Stage {stage + 1} · {stages[stage].name}
+            Step {stage + 1} · {stages[stage].name}
           </span>
           <h2>{stageCopy.title}</h2>
           <p>{stageCopy.description}</p>
         </div>
         <button className="secondary-button" onClick={exportStage}>
           <Mark type="download" size={15} />
-          Export stage handoff
+          Download summary
         </button>
       </div>
       <div className="stage-layout">
@@ -355,16 +355,16 @@ export function StageWorkspace({
               <Mark type="clock" size={21} />
             </span>
             <div>
-              <div className="eyebrow">Technician clarification needed</div>
+              <div className="eyebrow">Next step</div>
               <h3>{stageCopy.next}</h3>
               <p>
                 {stage === 1
-                  ? `${openComments.length} open to-do item${openComments.length === 1 ? '' : 's'} · official checklist and routing unverified.`
+                  ? `${openComments.length} open to-do item${openComments.length === 1 ? '' : 's'}.`
                   : stage === 2
-                    ? 'No contractor credentials or authoritative verification results were included in the sample packet.'
+                    ? 'No contractor documents yet.'
                     : stage === 3
-                      ? 'No inspection protocol, booking, or inspector disposition is connected. Media checks do not establish code compliance.'
-                      : 'The official close-out checklist and inspection disposition are unavailable. Local task completion cannot establish permit completion.'}
+                      ? 'No inspection video yet.'
+                      : 'No final checklist yet.'}
               </p>
             </div>
           </section>
@@ -374,8 +374,8 @@ export function StageWorkspace({
               <section className="card stage-card">
                 <div className="section-title">
                   <div>
-                    <h2>Review comments → to-do list</h2>
-                    <p>Original request, plain-language action, and revision evidence.</p>
+                    <h2>To-do list</h2>
+                    <p>Review comments and what was done about them.</p>
                   </div>
                   <button
                     className="secondary-button"
@@ -399,25 +399,25 @@ export function StageWorkspace({
                 {showCommentForm && (
                   <form className="stage-form inset-form" onSubmit={addComment}>
                     <label>
-                      Original staff comment
+                      Comment
                       <textarea name="original" required maxLength={2000} rows={2} />
                     </label>
                     <label>
-                      Plain-language action
+                      What to do
                       <input
                         name="action"
                         required
                         maxLength={300}
-                        placeholder="The specific change or information needed"
+                        placeholder="What needs to change"
                       />
                     </label>
                     <label>
-                      Comment source
+                      Source
                       <input
                         name="source"
                         required
                         maxLength={500}
-                        placeholder="Staff note date, comment number, or official record reference"
+                        placeholder="Date or comment number"
                       />
                     </label>
                     <button className="primary-button" type="submit">
@@ -425,8 +425,7 @@ export function StageWorkspace({
                       <Mark type="plus" size={15} />
                     </button>
                     <small>
-                      Manual staff entry, not automated interpretation. Applicability must be
-                      verified.
+                      Entered by staff.
                     </small>
                   </form>
                 )}
@@ -448,7 +447,7 @@ export function StageWorkspace({
                       <blockquote>{item.original}</blockquote>
                       <div className="stage-citation">{item.source}</div>
                       <label className="stage-field">
-                        Revision evidence / record checked
+                        Where it was fixed
                         <input
                           value={item.evidence}
                           onChange={(e) =>
@@ -460,15 +459,15 @@ export function StageWorkspace({
                               ),
                             )
                           }
-                          placeholder="File, page / sheet, and what resolves the request"
+                          placeholder="File and page"
                         />
                       </label>
                       <div className="comment-actions">
                         <span>
                           {item.sample
-                            ? 'Illustrative packet finding'
-                            : 'Staff-entered session finding'}{' '}
-                          · City applicability unverified
+                            ? 'Sample'
+                            : 'Added by you'}{' '}
+                          · not checked yet
                         </span>
                         <button
                           className="text-button"
@@ -481,8 +480,8 @@ export function StageWorkspace({
                             )
                             notify(
                               item.complete
-                                ? 'To-do item reopened in this session.'
-                                : 'To-do item marked resolved by staff in this session. City record unchanged.',
+                                ? 'Reopened.'
+                                : 'Marked as done.',
                             )
                           }}
                         >
@@ -496,12 +495,12 @@ export function StageWorkspace({
               </section>
               <section className="card stage-card">
                 <div className="section-title">
-                  <h2>Resubmission comparison</h2>
+                  <h2>What changed</h2>
                   <span className="count-pill">V1 → V2</span>
                 </div>
                 <div className="mini-comparison">
                   <div>
-                    <span>Previous packet · Jun 5</span>
+                    <span>First version · Jun 5</span>
                     <p>Deck dimensions and covering not stated.</p>
                     <button className="text-button" onClick={() => onOpenDocument(3)}>
                       Read original request
@@ -509,8 +508,8 @@ export function StageWorkspace({
                     </button>
                   </div>
                   <div>
-                    <span>Revised packet · Jun 12</span>
-                    <p>Dimensions and uncovered scope supplied. New height conflict identified.</p>
+                    <span>New version · Jun 12</span>
+                    <p>Size added. The deck height does not match.</p>
                     <button className="text-button" onClick={() => onOpenDocument(1)}>
                       Read revised drawings
                       <Mark type="arrow" size={13} />
@@ -518,9 +517,7 @@ export function StageWorkspace({
                   </div>
                 </div>
                 <div className="stage-info">
-                  Sample comparison: application v1, p. 2 and June 6 note → application v2, p. 2 and
-                  sheets A1–A2. Do not request the dimensions or covering clarification again unless
-                  a revision changes those findings.
+                  Sample data. Do not ask for the size again.
                 </div>
               </section>
             </>
@@ -530,69 +527,67 @@ export function StageWorkspace({
             <section className="card stage-card">
               <div className="section-title">
                 <div>
-                  <h2>Contractor evidence check</h2>
+                  <h2>Contractor check</h2>
                   <p>
-                    Candidate checks from the process concept—not established City requirements.
+                    Sample checks, not City rules.
                   </p>
                 </div>
-                <span className="status-pill amber">Staff-led</span>
+                <span className="status-pill amber">Staff only</span>
               </div>
               <label className="stage-field contractor-name">
-                Contractor / business name
+                Contractor name
                 <input
                   value={contractorName}
                   onChange={(e) => setContractorName(e.target.value)}
-                  placeholder="Not provided in the sample packet"
+                  placeholder="Not provided"
                 />
               </label>
               <div className="stage-info">
-                Confirm which credentials apply using the current City checklist. Record what you
-                checked; a document name, upload, or staff note alone does not verify an active
-                license, insurance coverage, or tax standing.
+                Check which items apply, then note what you found.
               </div>
               {credentials.map((item, index) => (
                 <article className="credential-item" key={item.title}>
                   <div className="section-title">
                     <h3>{item.title}</h3>
                     <span className={`status-pill ${item.recorded ? 'green' : 'amber'}`}>
-                      {item.recorded ? 'Observation recorded' : 'Needs technician review'}
+                      {item.recorded ? 'Saved' : 'Pending review'}
                     </span>
                   </div>
                   <div className="stage-field-grid">
                     <label className="stage-field">
-                      Applicability
+                      Applies?
                       <select
-                        aria-label="Applicability"
+                        aria-label="Applies?"
                         value={item.applies}
                         onChange={(e) => updateCredential(index, { applies: e.target.value })}
                       >
-                        <option>Not verified</option>
-                        <option>Applies — staff-confirmed</option>
-                        <option>Does not apply — staff-confirmed</option>
+                        <option>Not checked</option>
+                        <option>Yes</option>
+                        <option>No</option>
                       </select>
                     </label>
                     <label className="stage-field">
-                      City / checklist reference
+                      Checklist item
                       <input
                         value={item.source}
                         onChange={(e) => updateCredential(index, { source: e.target.value })}
-                        placeholder="Official page or case checklist item"
+                        placeholder="Checklist item"
                       />
                     </label>
                   </div>
                   <label className="stage-field">
-                    Evidence checked
+                    Document checked
                     <input
                       value={item.evidence}
                       onChange={(e) => updateCredential(index, { evidence: e.target.value })}
-                      placeholder="Document + page, or authoritative record + checked date"
+                      placeholder="Document and date"
                     />
                   </label>
                   {stageFiles.length > 0 && (
                     <label className="stage-field">
-                      Link a session document
+                      Attach a file
                       <select
-                        aria-label="Link a session document"
+                        aria-label="Attach a file"
                         value=""
                         onChange={(e) => {
                           if (e.target.value)
@@ -601,7 +596,7 @@ export function StageWorkspace({
                             })
                         }}
                       >
-                        <option value="">Select a file to reference…</option>
+                        <option value="">Choose a file</option>
                         {stageFiles.map((file) => (
                           <option key={file.id} value={file.file.name}>
                             {file.file.name}
@@ -611,12 +606,12 @@ export function StageWorkspace({
                     </label>
                   )}
                   <label className="stage-field">
-                    Technician observation
+                    Notes
                     <textarea
                       rows={2}
                       value={item.observation}
                       onChange={(e) => updateCredential(index, { observation: e.target.value })}
-                      placeholder="What was found, relevant dates or limitations, and any mismatch"
+                      placeholder="What you found"
                     />
                   </label>
                   <button
@@ -639,7 +634,7 @@ export function StageWorkspace({
                     }}
                   >
                     <Mark type="check" size={14} />
-                    {item.recorded ? 'Recorded in this session' : 'Record observation'}
+                    {item.recorded ? 'Saved' : 'Save'}
                   </button>
                 </article>
               ))}
@@ -651,10 +646,10 @@ export function StageWorkspace({
               <section className="card stage-card">
                 <div className="section-title">
                   <div>
-                    <h2>Inspection media readiness</h2>
-                    <p>Manual review · computer vision is not connected</p>
+                    <h2>Inspection video</h2>
+                    <p>Checked by staff</p>
                   </div>
-                  <span className="status-pill amber">Not an inspection result</span>
+                  <span className="status-pill amber">Not the inspection result</span>
                 </div>
                 {inspectionVideo ? (
                   <div className="inspection-player">
@@ -665,7 +660,7 @@ export function StageWorkspace({
                       preload="metadata"
                       onError={() =>
                         notify(
-                          'This browser could not play the file. Use an MP4/WebM supported by your browser or inspect the original media.',
+                          'This video cannot play here. Try an MP4 file.',
                         )
                       }
                     />
@@ -688,11 +683,11 @@ export function StageWorkspace({
                           setFiles(next)
                           URL.revokeObjectURL(inspectionVideo.url)
                           notify(
-                            'Media removed; all view observations reset. Add replacement media for a new check.',
+                            'Video removed.',
                           )
                         }}
                       >
-                        Remove media
+                        Remove video
                       </button>
                     </div>
                   </div>
@@ -701,9 +696,9 @@ export function StageWorkspace({
                     <span>
                       <Mark type="video" size={28} />
                     </span>
-                    <strong>Add inspection media</strong>
-                    <small>MP4 or WebM recommended · stays in this session</small>
-                    <em>Upload for a manual visibility and readability check.</em>
+                    <strong>Upload video</strong>
+                    <small>MP4 recommended</small>
+                    <em>Staff will check that it is clear.</em>
                   </button>
                 )}
                 <div className="media-readiness">
@@ -711,26 +706,23 @@ export function StageWorkspace({
                   {summarizeShots(shots, Boolean(inspectionVideo))}
                 </div>
                 <div className="stage-info">
-                  This checks only the media you can see. An authorized inspector determines
-                  accepted inspection methods, required views, code compliance, and any inspection
-                  outcome. No availability or inspection date is implied.
+                  The inspector makes the final call.
                 </div>
               </section>
               <section className="card stage-card">
                 <div className="section-title">
                   <div>
-                    <h2>Required views & observations</h2>
-                    <p>Enter views from an authorized staff protocol; do not infer requirements.</p>
+                    <h2>Views to check</h2>
+                    <p>Add the views the inspector needs.</p>
                   </div>
                   <span className="count-pill">{shots.length}</span>
                 </div>
                 {!shots.length && (
                   <div className="stage-empty">
                     <Mark type="document" size={25} />
-                    <h3>No inspection view list supplied</h3>
+                    <h3>No views added yet</h3>
                     <p>
-                      Ask staff which protocol and exact views apply before evaluating whether the
-                      media is complete.
+                      Ask the inspector which views are needed.
                     </p>
                   </div>
                 )}
@@ -749,13 +741,13 @@ export function StageWorkspace({
                       </button>
                     </div>
                     <div className="stage-citation">
-                      Protocol reference entered by staff: {shot.source}
+                      Source: {shot.source}
                     </div>
                     <div className="stage-field-grid">
                       <label className="stage-field">
-                        Media observation
+                        Result
                         <select
-                          aria-label="Media observation"
+                          aria-label="Result"
                           disabled={!inspectionVideo}
                           value={shot.result}
                           onChange={(e) =>
@@ -767,14 +759,14 @@ export function StageWorkspace({
                           }
                         >
                           <option>Not checked</option>
-                          <option>Visible & readable</option>
+                          <option>Clear</option>
                           <option>Not visible</option>
                           <option>Unreadable</option>
-                          <option>Needs inspector review</option>
+                          <option>Ask inspector</option>
                         </select>
                       </label>
                       <label className="stage-field">
-                        Video timestamp
+                        Time in video
                         <input
                           value={shot.timestamp}
                           onChange={(e) =>
@@ -790,7 +782,7 @@ export function StageWorkspace({
                       </label>
                     </div>
                     <label className="stage-field">
-                      Observation / specific retake needed
+                      Notes
                       <input
                         value={shot.note}
                         onChange={(e) =>
@@ -800,7 +792,7 @@ export function StageWorkspace({
                             ),
                           )
                         }
-                        placeholder="Describe visibility limitations, not structural safety"
+                        placeholder="What is unclear"
                         disabled={!inspectionVideo}
                       />
                     </label>
@@ -818,7 +810,7 @@ export function StageWorkspace({
                       )
                     ) {
                       notify(
-                        'Enter both the exact view and its protocol or staff-instruction reference.',
+                        'Enter the view and where it comes from.',
                       )
                       return
                     }
@@ -837,26 +829,26 @@ export function StageWorkspace({
                   }}
                 >
                   <label>
-                    View to check
+                    View
                     <input
                       name="view"
                       required
                       maxLength={300}
-                      placeholder="Exact view from the applicable staff protocol"
+                      placeholder="For example: deck footing"
                     />
                   </label>
                   <label>
-                    Inspection protocol / staff instruction reference
+                    Source
                     <input
                       name="protocol"
                       required
                       maxLength={500}
-                      placeholder="Official protocol item or dated inspector instruction"
+                      placeholder="Inspector note"
                     />
                   </label>
                   <button className="secondary-button" type="submit">
                     <Mark type="plus" size={14} />
-                    Add required view
+                    Add view
                   </button>
                 </form>
               </section>
@@ -868,21 +860,20 @@ export function StageWorkspace({
               <section className="card stage-card">
                 <div className="section-title">
                   <div>
-                    <h2>Close-out checklist</h2>
-                    <p>Staff-defined from the case’s official checklist. Nothing assumed.</p>
+                    <h2>Final checklist</h2>
+                    <p>What is still needed before the permit is closed.</p>
                   </div>
                   <span className="count-pill">{closeoutTasks.length}</span>
                 </div>
                 {!closeoutTasks.length ? (
                   <div className="stage-empty">
                     <Mark type="document" size={27} />
-                    <h3>Start with the official checklist</h3>
+                    <h3>No items yet</h3>
                     <p>
-                      No close-out requirements were included in the sample packet. Add only
-                      applicable items confirmed by staff, with a source and action owner.
+                      Add the items from the City checklist.
                     </p>
                     <button className="text-button" onClick={onSources}>
-                      View source limitations
+                      About this demo
                       <Mark type="arrow" size={14} />
                     </button>
                   </div>
@@ -909,7 +900,7 @@ export function StageWorkspace({
                           </span>
                           <h3>{task.title}</h3>
                           <span className={`status-pill ${task.complete ? 'green' : 'amber'}`}>
-                            {task.complete ? 'Found — staff marked' : 'Needs technician review'}
+                            {task.complete ? 'Received' : 'Pending'}
                           </span>
                         </div>
                         <div className="closeout-meta">
@@ -917,7 +908,7 @@ export function StageWorkspace({
                           <span>Staff-entered source: {task.source}</span>
                         </div>
                         <label className="stage-field">
-                          Document evidence
+                          Document
                           <input
                             value={task.evidence}
                             onChange={(event) => {
@@ -930,7 +921,7 @@ export function StageWorkspace({
                               )
                               setRecordsChecked(false)
                             }}
-                            placeholder="File + page, and what satisfies this item"
+                            placeholder="File and page"
                           />
                         </label>
                         <div className="comment-actions">
@@ -943,7 +934,7 @@ export function StageWorkspace({
                               setRecordsChecked(false)
                             }}
                           >
-                            Remove local item
+                            Remove
                           </button>
                           <button
                             className="text-button"
@@ -959,7 +950,7 @@ export function StageWorkspace({
                               setRecordsChecked(false)
                             }}
                           >
-                            {task.complete ? 'Reopen for review' : 'Mark evidence found'}
+                            {task.complete ? 'Reopen' : 'Mark as received'}
                             <Mark type={task.complete ? 'arrow' : 'check'} size={13} />
                           </button>
                         </div>
@@ -979,7 +970,7 @@ export function StageWorkspace({
                       )
                     ) {
                       notify(
-                        'Enter the specific document or detail and its official requirement reference.',
+                        'Enter the item and where it comes from.',
                       )
                       return
                     }
@@ -997,17 +988,17 @@ export function StageWorkspace({
                     setRecordsChecked(false)
                     event.currentTarget.reset()
                     notify(
-                      'Close-out task added locally. This is not a new City requirement or notification.',
+                      'Item added.',
                     )
                   }}
                 >
                   <label>
-                    Applicable document / detail needed
+                    Item needed
                     <input
                       name="item"
                       required
                       maxLength={300}
-                      placeholder="Exact item confirmed by staff"
+                      placeholder="For example: final survey"
                     />
                   </label>
                   <div className="stage-field-grid">
@@ -1020,29 +1011,29 @@ export function StageWorkspace({
                       </select>
                     </label>
                     <label>
-                      Official requirement / checklist reference
+                      Checklist item
                       <input
                         name="source"
                         required
                         maxLength={500}
-                        placeholder="City page or case checklist item"
+                        placeholder="Checklist item"
                       />
                     </label>
                   </div>
                   <button className="secondary-button" type="submit">
                     <Mark type="plus" size={14} />
-                    Add checklist item
+                    Add item
                   </button>
                   <small>
-                    Staff-entered references are not independently verified by this app.
+                    Entered by staff.
                   </small>
                 </form>
               </section>
               <section className="card stage-card">
                 <div className="section-title">
                   <div>
-                    <h2>Draft the right follow-up</h2>
-                    <p>Only outstanding items for the selected person are included.</p>
+                    <h2>Send a reminder</h2>
+                    <p>Only lists items still missing.</p>
                   </div>
                   <Mark type="comments" size={20} />
                 </div>
@@ -1065,8 +1056,7 @@ export function StageWorkspace({
                     onChange={(event) => setRecordsChecked(event.target.checked)}
                   />
                   <span>
-                    I checked existing records and confirmed the listed items apply and are still
-                    outstanding. Do not request already-supplied documents.
+                    I checked that these items are still missing.
                   </span>
                 </label>
                 <button
@@ -1088,9 +1078,9 @@ export function StageWorkspace({
                 {draft && (
                   <div className="draft-preview">
                     <div className="section-title">
-                      <h3>Draft only · not sent</h3>
+                      <h3>Draft, not sent</h3>
                       {!draftCurrent && (
-                        <span className="status-pill amber">Changed — regenerate</span>
+                        <span className="status-pill amber">Changed, refresh</span>
                       )}
                     </div>
                     <pre>{draft}</pre>
@@ -1099,7 +1089,7 @@ export function StageWorkspace({
                       disabled={!draftCurrent}
                       onClick={() => {
                         saveText(`DEMO-0248-${recipient.toLowerCase()}-draft.txt`, draft)
-                        notify('Draft downloaded for technician review. Nothing was sent.')
+                        notify('Draft downloaded. Nothing was sent.')
                       }}
                     >
                       <Mark type="download" size={14} />
@@ -1114,11 +1104,11 @@ export function StageWorkspace({
         <aside className="stage-aside">
           <section className="card stage-card">
             <div className="section-title">
-              <h2>Stage evidence</h2>
+              <h2>Files</h2>
               <span className="count-pill">{stageFiles.length}</span>
             </div>
             <p className="stage-aside-description">
-              Files added here stay with this stage for this session.
+              Files stay in this browser only.
             </p>
             {stageFiles.length ? (
               <div className="stage-file-list">
@@ -1141,14 +1131,14 @@ export function StageWorkspace({
             ) : (
               <div className="stage-file-empty">
                 <Mark type="document" size={22} />
-                <span>No stage files supplied</span>
+                <span>No files yet</span>
               </div>
             )}
             <button className="upload-button" onClick={() => fileInput.current?.click()}>
               <Mark type="upload" size={15} />
               Add {stage === 3 ? 'inspection media' : 'evidence'}
             </button>
-            <span className="upload-note">Local preview only · no automated verification</span>
+            <span className="upload-note">Preview only</span>
             {stage === 1 && (
               <button className="stage-packet-link text-button" onClick={() => onOpenDocument(0)}>
                 Open sample application
@@ -1162,45 +1152,45 @@ export function StageWorkspace({
             </span>
             <h3>
               {stage === 1
-                ? 'Close the loop, not the review.'
+                ? 'Done here is not done in the City system.'
                 : stage === 2
-                  ? 'A check is not a permit claim.'
+                  ? 'A check is not an approval.'
                   : stage === 3
-                    ? 'Readable is not approved.'
-                    : 'A complete list is not a closed permit.'}
+                    ? 'Clear is not approved.'
+                    : 'A full list is not a closed permit.'}
             </h3>
             <p>
               {stage === 1
-                ? 'Resolving a to-do item does not clear a City review comment. Staff confirm findings in the official workflow.'
+                ? 'Staff still confirm it in the City system.'
                 : stage === 2
-                  ? 'No licensing, insurance, tax, or OneStopPGH system is connected. Only authorized staff confirm eligibility and permit claiming.'
+                  ? 'Only staff can confirm it.'
                   : stage === 3
-                    ? 'Computer vision and scheduling are not connected. A technician can inspect the uploaded video; an authorized inspector determines the result.'
-                    : 'No inspection dispositions or City case records are connected. Only authorized staff can confirm completion in the official system.'}
+                    ? 'The inspector decides the result.'
+                    : 'Only staff can close a permit.'}
             </p>
           </section>
           <section className="card stage-card">
-            <div className="eyebrow">Questions for staff</div>
+            <div className="eyebrow">Open questions</div>
             <h3 className="stage-question">
               {stage === 1
-                ? 'What still needs clarification?'
+                ? 'What is still unclear?'
                 : stage === 2
-                  ? 'Which requirements apply to this contractor?'
+                  ? 'What does this contractor need?'
                   : stage === 3
-                    ? 'Which inspection protocol applies?'
-                    : 'What remains in the official record?'}
+                    ? 'Which views are needed?'
+                    : 'What is still missing?'}
             </h3>
             <p className="stage-aside-description">
               {stage === 1
-                ? 'Check the intended deck height, City jurisdiction, and case checklist. Routing and EZ eligibility remain unverified.'
+                ? 'Check the deck height.'
                 : stage === 2
-                  ? 'Locate the applicable City checklist, authoritative credential records, and accepted formats before contacting the contractor.'
+                  ? 'Find the City checklist first.'
                   : stage === 3
-                    ? 'Confirm required views and accepted media with the inspector before deciding whether to request a retake or book an inspection.'
-                    : 'Reconcile the official close-out checklist, inspection disposition, and documents already supplied. Confirm the owner of each outstanding action.'}
+                    ? 'Ask the inspector before booking.'
+                    : 'Compare the checklist with what you have.'}
             </p>
             <button className="text-button" onClick={onSources}>
-              City sources & limitations
+              About this demo
               <Mark type="arrow" size={13} />
             </button>
           </section>
@@ -1254,7 +1244,7 @@ export function StageWorkspace({
           >
             <div className="modal-heading">
               <div>
-                <div className="eyebrow">Local file · Not analyzed</div>
+                <div className="eyebrow">File preview</div>
                 <h2 id="file-preview-title">{preview.file.name}</h2>
               </div>
               <button
@@ -1282,7 +1272,7 @@ export function StageWorkspace({
             ) : (
               <pre className="document-content">
                 {textPreview ||
-                  'No text preview available. Open the original file to inspect its contents.'}
+                  'No preview. Open the file.'}
               </pre>
             )}
             <a className="secondary-button" href={preview.url} target="_blank" rel="noreferrer">
@@ -1290,8 +1280,7 @@ export function StageWorkspace({
               <Mark type="arrow" size={14} />
             </a>
             <div className="stage-info">
-              This preview is not a finding or a verification. Cite the exact page, sheet, or
-              timestamp when recording an observation.
+              Preview only.
             </div>
           </section>
         </div>
