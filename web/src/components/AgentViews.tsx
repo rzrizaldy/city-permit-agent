@@ -242,7 +242,12 @@ export function AgentRun({
     return stop
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [presentOnLoad])
+  // When the case moves on, show the live board again. Skip the first render so that
+  // ?present=1 still starts at step 1.
+  const prevDone = useRef(done)
   useEffect(() => {
+    if (prevDone.current === done) return
+    prevDone.current = done
     stop()
     setStep(null)
   }, [done])
